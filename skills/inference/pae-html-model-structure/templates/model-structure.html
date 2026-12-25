@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="pae-theme-light" data-pae-html-model-structure="1">
+<html lang="zh-CN" class="pae-theme-light pae-embed" data-pae-html-model-structure="1">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,6 +35,14 @@
 </script>
 <style>
 __PAE_MODEL_STYLE__
+@media (max-width: 760px) {
+  .bar { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px 8px; }
+  .bar label { flex: 1 1 160px; min-width: 0; }
+  .bar select { width: 100%; min-width: 0; max-width: 100%; }
+  .work { display: block; padding: 0 10px 10px; }
+  .stage { min-height: 70vh; margin-bottom: 10px; }
+  .side { width: 100%; max-width: 100%; min-height: 160px; }
+}
 </style>
 </head>
 <body>
@@ -70,13 +78,39 @@ __PAE_MODEL_STYLE__
   var node = document.getElementById('pae-bootstrap');
   if (!node) throw new Error('缺少模型 bootstrap');
   var bootstrap = JSON.parse(node.textContent);
-  var model = reviveFunctions(bootstrap.model);
-  if (!model || model.id !== bootstrap.modelId) {
+  var selected = reviveFunctions(bootstrap.model);
+  if (!selected || selected.id !== bootstrap.modelId) {
     throw new Error('模型 bootstrap 与模型定义不匹配');
   }
-  root.PAE_VLLM_MODELS = [model];
+  var rawModels = Array.isArray(bootstrap.models) && bootstrap.models.length
+    ? bootstrap.models
+    : [bootstrap.model];
+  var models = rawModels.map(function (item) {
+    var revived = reviveFunctions(item);
+    return revived && revived.id === selected.id ? selected : revived;
+  });
+  if (!models.some(function (item) { return item && item.id === bootstrap.modelId; })) {
+    throw new Error('模型目录缺少当前模型');
+  }
+  root.PAE_VLLM_MODELS = models;
+  root.PAE_VLLM_DEFAULT_MODEL_ID = bootstrap.modelId;
 })(window);
 </script>
 <script id="pae-visualize">__PAE_VISUALIZE_SCRIPT__</script>
+<script id="pae-model-default">
+(function () {
+  'use strict';
+  function selectInitialModel() {
+    var want = window.PAE_VLLM_DEFAULT_MODEL_ID;
+    var select = document.getElementById('modelSel');
+    if (!want || !select || select.value === want) return;
+    select.value = want;
+    if (select.value === want) {
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+  document.addEventListener('DOMContentLoaded', selectInitialModel);
+})();
+</script>
 </body>
 </html>

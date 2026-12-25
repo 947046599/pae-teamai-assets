@@ -100,7 +100,7 @@ function loadModelData(entry, catalogRoot) {
   return data;
 }
 
-function buildBootstrap(entry, data) {
+function buildBootstrap(entry, data, loadedModels) {
   return {
     schemaVersion: 1,
     modelId: entry.id,
@@ -111,6 +111,7 @@ function buildBootstrap(entry, data) {
       sourceStructureFile: data.source.structureFile,
       structureMode: data.source.structureMode,
     },
+    models: loadedModels.map((item) => item.data.model),
     model: data.model,
     structure: data.structure,
     stats: entry.stats,
@@ -155,8 +156,13 @@ export function generateHtmlForModel(modelId, options = {}) {
   if (!modelId) throw new Error('缺少 --model；使用 --list-models 查看可用模型');
   const catalogRoot = options.catalogRoot || DEFAULT_CATALOG_ROOT;
   const entry = findModelEntry(modelId, catalogRoot);
-  const data = loadModelData(entry, catalogRoot);
-  const bootstrap = buildBootstrap(entry, data);
+  const loadedModels = listCatalogModels({ catalogRoot }).map((item) => ({
+    entry: item,
+    data: loadModelData(item, catalogRoot),
+  }));
+  const selected = loadedModels.find((item) => item.entry.id === modelId);
+  if (!selected) throw new Error(`未知模型: ${modelId}`);
+  const bootstrap = buildBootstrap(entry, selected.data, loadedModels);
   return { html: renderHtml(bootstrap), bootstrap, entry };
 }
 

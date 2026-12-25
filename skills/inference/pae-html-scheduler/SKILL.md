@@ -5,7 +5,7 @@ description: 当用户要求把 vLLM/vllm-ascend 请求调度仿真生成可离�
 
 # PAE 调度仿真离线 HTML
 
-把原平台 `frontend/vllm-scheduler` 的调度仿真原样打包为单个可离线打开的 HTML。页面保留原 CSS、指标卡、参数面板、请求时间线、并发、每步 token、KV、TTFT/TPOT 分布和全部交互，不依赖 npm、Docker、后端或运行时外网。
+把原平台 `frontend/vllm-scheduler` 的调度仿真原样打包为单个可离线打开的 HTML。页面沿用原站 `pae-embed` 嵌入态（隐藏工作台导入栏），保留原 CSS、数据集选择、指标卡、参数面板、请求时间线、并发、每步 token、KV、TTFT/TPOT 分布和全部交互，不依赖 npm、Docker、后端或运行时外网。
 
 ## 强制规则
 

@@ -1,6 +1,38 @@
 (function () {
   'use strict';
 
+  document.documentElement.classList.add('pae-embed');
+
+  function alignEmbeddedEmptyPanels() {
+    var panel = document.getElementById('statsPanel');
+    if (!panel) return;
+    var empty = panel.querySelector('.stEmpty');
+    if (empty && empty.textContent.indexOf('尚未导入') >= 0) {
+      empty.innerHTML = '尚未在工作台挂载 aisbench 实测结果<br>可在工作台单独挂载，不必与分布图一次挂齐';
+    }
+  }
+
+  function watchEmbeddedEmptyPanels() {
+    alignEmbeddedEmptyPanels();
+    var panel = document.getElementById('statsPanel');
+    if (!panel || typeof MutationObserver !== 'function') return;
+    var queued = false;
+    new MutationObserver(function () {
+      if (queued) return;
+      queued = true;
+      setTimeout(function () {
+        queued = false;
+        alignEmbeddedEmptyPanels();
+      }, 0);
+    }).observe(panel, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', watchEmbeddedEmptyPanels);
+  } else {
+    watchEmbeddedEmptyPanels();
+  }
+
   var overrides = window.PAE_SCHEDULER_OVERRIDES || {};
   if (!Object.keys(overrides).length) return;
 

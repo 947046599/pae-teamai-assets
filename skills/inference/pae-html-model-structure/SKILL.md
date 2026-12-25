@@ -11,7 +11,7 @@ description: 当用户要求模型结构分析图、算子路径、vllm-model-vi
 
 - 先查轻量索引，再按精确模型 ID 只加载一个模型；不要一次性读取 `catalog/models/` 下的全部文件，也不要把完整 `structure/*.json` 塞进 Agent 上下文。
 - 只能通过脚本生成：`scripts/generate.mjs`。禁止手写模型图、复制节点边、改布局函数或另写渲染器。
-- 生成 HTML 只嵌入当前模型的定义、布局、节点边、层信息和该模型结构数据；不要把其他模型一并嵌入。
+- 生成的 HTML 默认选中指定模型，但内嵌原站全部 9 个模型定义、布局、节点边和层信息，以复刻原页“模型 / 版本”选择器；未选模型的 `structure/*.json` 不嵌入。
 - 原页样式只从 `vendor/visualize.css` 内联；X6 和 `visualize.js` 只从 `vendor/` 内联；禁止外链脚本、样式、字体或图片。
 - 输入未知模型时脚本会明确报错；模型数据或结构数据缺失时必须原样报告错误，不能猜测、补空图或改用其他模型。
 - 不启动原页面、浏览器平台、Docker 或远端服务，不安装 npm 依赖。
@@ -40,7 +40,7 @@ description: 当用户要求模型结构分析图、算子路径、vllm-model-vi
    ```text
    node scripts/generate.mjs --model <模型ID> --out <输出文件.html>
    ```
-4. 生成器只读取命中的 `catalog/models/<模型ID>.json`，并把当前模型数据写入 HTML 的 `pae-bootstrap`；未选模型不会进入上下文或产物。
+4. 生成器在本地读取全部目录定义并把 9 个模型写入 HTML 的 `pae-bootstrap.models`，默认选中用户指定模型，页面内可切换其它模型与版本；Agent 本身仍只读取索引和命中模型结果，不接触完整目录内容。
 5. 只有排查资产损坏时才读取单个模型文件；常规生成和问答不要读取 `catalog/models/*`、`vendor/x6.js` 或 `structure/*.json` 全文。
 
 需要维护目录时运行 `node ../../../tools/pae-html-model-structure/build-catalog.mjs` 仅适用于主项目仓库维护者；TeamAI 下发环境直接使用已打包的 `catalog/` 与 `vendor/`。
@@ -61,6 +61,7 @@ description: 当用户要求模型结构分析图、算子路径、vllm-model-vi
 
 实际可用项始终以 `--list-models` 输出为准。
 `qwen3_8_flash_next` 在原页有完整模型定义与图，但当前没有落盘 `structure/*.json`，索引会明确标记 `structureMode=unavailable`；其页面、节点边、层段与布局仍正常生成，bootstrap 的 `structure` 为 `null`，不要自行补造结构路径。
+生成页的“模型”下拉必须与原站一致，覆盖全部 9 个模型；`--model` 只决定默认选中项，不再把其他模型从页面中裁掉。
 
 ## 产物与校验
 

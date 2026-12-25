@@ -14,7 +14,7 @@
 - 生成过程只访问用户指定的本地输入文件和本 Skill 目录内的模板/vendor，不访问外网。
 - 生成 HTML 不包含 `<script src>`、`<link rel="stylesheet">`、`@import`、图片/字体外链、`fetch`、XHR、WebSocket、EventSource 或 `sendBeacon`。
 - 页面里的“重新分析”执行本地 `scanBottlenecks()` 规则扫描，不会调用后端或大模型接口。
-- 页面重新选择文件时继续使用内联分析器在浏览器本地解析，不上传文件。
+- 生成页沿用网站在线嵌入态，不提供重新选择文件入口；需要分析另一份 trace 时重新在本地运行生成器。
 - 不依赖 npm install、Docker、后端 API 或运行时外网。
 
 ## Agent 上下文

@@ -587,8 +587,3 @@
     border-radius:50%; animation:rot .8s linear infinite; display:inline-block; }
   @keyframes rot { to { transform:rotate(360deg); } }
   .loading-hint { color:var(--fg3); padding:14px; text-align:center; font-size:12.5px; }
-
-/* 离线单文件补充：隐藏导入入口，保留原页面视觉。 */
-html.pae-embed #btnAdd,
-html.pae-embed #heroBtn { display:none !important; }
-html[data-pae-html-workload="offline"] #gallery .hero { max-width: 760px; }

@@ -8,8 +8,6 @@
 (function () {
   try {
     var q = location.search || '';
-    var embed = /(?:\?|&)embed=1(?:&|$)/.test(q) || window !== window.top;
-    if (embed) document.documentElement.classList.add('pae-embed');
     var theme = 'light';
     var m = /(?:\?|&)theme=(dark|light)(?:&|$)/.exec(q);
     if (m) theme = m[1];

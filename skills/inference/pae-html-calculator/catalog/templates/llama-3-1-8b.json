@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "id": "llama-3-1-8b",
+  "name": "Llama-3.1-8B",
+  "family": "Llama",
+  "model": "Llama-3.1-8B",
+  "quant": "bf16",
+  "device": "950DT",
+  "variant": "LLM-Research/Meta-Llama-3.1-8B-Instruct",
+  "status": "verified",
+  "input": {
+    "model": "Llama-3.1-8B",
+    "quantization": "bf16",
+    "device_type": "950DT",
+    "npu_hbm_override_gb": 96,
+    "manual_hbm": false,
+    "hbm_is_visible": false,
+    "weight_repo": "LLM-Research/Meta-Llama-3.1-8B-Instruct",
+    "manual_kv_dtype": false,
+    "num_npus": 1,
+    "input_len": 8192,
+    "output_len": 512,
+    "kv_cache_memory_gb": null,
+    "kv_cache_dtype": null,
+    "expert_dtype": null,
+    "spec_method": null,
+    "enable_dsa_cp": true,
+    "defaults": {
+      "npu_graph_gb": 0.2514570951461792,
+      "npu_graph_count": 5,
+      "cann_gb": 1,
+      "os_reserved_gb": 4.25
+    },
+    "serving": {
+      "tp": 1,
+      "max_model_len": 131072,
+      "max_num_batched_tokens": 8192,
+      "gpu_memory_utilization": 0.9,
+      "num_speculative_tokens": 0,
+      "dp": 1,
+      "enable_expert_parallel": true,
+      "ep": 1
+    },
+    "enable_prefix_caching": true,
+    "enable_sparse_sfa_c8": false,
+    "model_config": {
+      "architectures": [
+        "LlamaForCausalLM"
+      ],
+      "attention_bias": false,
+      "attention_dropout": 0,
+      "bos_token_id": 128000,
+      "eos_token_id": [
+        128001,
+        128008,
+        128009
+      ],
+      "hidden_act": "silu",
+      "hidden_size": 4096,
+      "initializer_range": 0.02,
+      "intermediate_size": 14336,
+      "max_position_embeddings": 131072,
+      "mlp_bias": false,
+      "model_type": "llama",
+      "num_attention_heads": 32,
+      "num_hidden_layers": 32,
+      "num_key_value_heads": 8,
+      "pretraining_tp": 1,
+      "rms_norm_eps": 0.00001,
+      "rope_scaling": {
+        "factor": 8,
+        "low_freq_factor": 1,
+        "high_freq_factor": 4,
+        "original_max_position_embeddings": 8192,
+        "rope_type": "llama3"
+      },
+      "rope_theta": 500000,
+      "tie_word_embeddings": false,
+      "torch_dtype": "bfloat16",
+      "use_cache": true,
+      "vocab_size": 128256,
+      "transformers_version": "4.42.3"
+    },
+    "weight_full_gb": 14.95755871385336,
+    "checkpoint_weight_gb_per_npu": null,
+    "mem_model_dims": {
+      "hidden": 4096,
+      "topk": 0,
+      "nExp": 0,
+      "intermediateSize": 14336,
+      "isVL": false,
+      "visionHidden": 0,
+      "visionInter": 0,
+      "visionHeads": 0,
+      "visionTokens": 0
+    }
+  }
+}

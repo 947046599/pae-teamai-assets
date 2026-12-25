@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "qwen2-5-vl-7b-instruct",
+  "name": "Qwen2.5-VL-7B-Instruct",
+  "family": "Qwen",
+  "model": "Qwen2.5-VL-7B-Instruct",
+  "quant": "w8a8",
+  "device": "950DT",
+  "variant": "Eco-Tech/Qwen2.5-VL-7B-Instruct-w8a8",
+  "status": "verified",
+  "input": {
+    "model": "Qwen2.5-VL-7B-Instruct",
+    "quantization": "w8a8",
+    "device_type": "950DT",
+    "npu_hbm_override_gb": 96,
+    "manual_hbm": false,
+    "hbm_is_visible": false,
+    "weight_repo": "Eco-Tech/Qwen2.5-VL-7B-Instruct-w8a8",
+    "manual_kv_dtype": false,
+    "num_npus": 8,
+    "input_len": 16384,
+    "output_len": 1024,
+    "kv_cache_memory_gb": null,
+    "kv_cache_dtype": null,
+    "expert_dtype": null,
+    "spec_method": null,
+    "enable_dsa_cp": true,
+    "defaults": {
+      "npu_graph_gb": 0.2514570951461792,
+      "npu_graph_count": 5,
+      "cann_gb": 1,
+      "os_reserved_gb": 4.25
+    },
+    "serving": {
+      "tp": 4,
+      "ep": 8,
+      "max_model_len": 128000,
+      "max_num_batched_tokens": 8192,
+      "gpu_memory_utilization": 0.9,
+      "num_speculative_tokens": 0,
+      "dp": 2,
+      "enable_expert_parallel": true
+    },
+    "enable_prefix_caching": true,
+    "enable_sparse_sfa_c8": false,
+    "model_config": {
+      "architectures": [
+        "Qwen2_5_VLForConditionalGeneration"
+      ],
+      "model_type": "qwen2_5_vl",
+      "hidden_size": 3584,
+      "num_hidden_layers": 28,
+      "num_attention_heads": 28,
+      "num_key_value_heads": 4,
+      "vocab_size": 152064,
+      "intermediate_size": 18944,
+      "tie_word_embeddings": false,
+      "sliding_window": 32768,
+      "max_position_embeddings": 128000,
+      "torch_dtype": "bfloat16",
+      "_typ": "qwen2_5_vl"
+    },
+    "weight_full_gb": 10.70144497603178,
+    "checkpoint_weight_gb_per_npu": null,
+    "mem_model_dims": {
+      "hidden": 3584,
+      "topk": 0,
+      "nExp": 0,
+      "intermediateSize": 18944,
+      "isVL": true,
+      "visionHidden": 1152,
+      "visionInter": 4304,
+      "visionHeads": 16,
+      "visionTokens": 1024
+    }
+  }
+}

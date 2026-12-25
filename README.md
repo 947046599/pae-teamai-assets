@@ -38,7 +38,8 @@
 - 架构、上下文记忆、扩展约定和数据边界文档收在对应 Skill 的 `references/` 中。
 - 本地 MCP 模板收在 `pae-local-tools/references/mcp-template.yaml`。
 - `pae-visualization-guide` 读取 `PAE_VISUAL_URL`，给用户生成带页面 hash 的可视化入口和操作步骤。
-- `pae-html-calculator` 根据问题生成单文件离线计算 HTML，当前接入主项目的 KV Cache 引擎。
+- `pae-html-calculator` 根据问题生成单文件离线计算 HTML，当前接入主项目的 KV Cache 引擎，并内置原网站 12 个家族、85 个可见模型的默认参数模板。
+- 模板索引位于 `skills/inference/pae-html-calculator/catalog/index.json`，单个模型默认配置位于 `catalog/templates/<id>.json`。Agent 先按轻量索引筛选，再只加载命中的单个模板；完整模板目录不会一次性进入上下文或生成 HTML。
 
 ## 与运行时 Skill 的区别
 

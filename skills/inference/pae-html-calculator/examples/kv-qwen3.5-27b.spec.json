@@ -1,10 +1,10 @@
 {
   "title": "Qwen3.5-27B KV Cache 估算",
-  "subtitle": "A2 × 2，w8a8，16K / 1K",
-  "preset": "qwen3.5-27b-w8a8-mtp-a2-2card-16k1k",
+  "subtitle": "原网站默认配置，输入 8K / 输出 1K",
+  "template": "qwen3-5-27b",
   "overrides": {
-    "input_len": 16384,
-    "max_num_seqs": 64
+    "input_len": 8192,
+    "output_len": 1024
   },
   "controls": [
     "device_type",
@@ -13,7 +13,6 @@
     "dp",
     "input_len",
     "output_len",
-    "max_num_seqs",
     "checkpoint_weight_gb_per_npu"
   ],
   "cards": [

@@ -6,23 +6,30 @@
 
 ```text
 .
-├─ skills/
-│  ├─ inference/                      # 推理同学角色共用分析资产
-│  │  └─ pae-profiling-triage/
-│  └─ pae/                            # AI 负载分析平台项目资产
-│     ├─ pae-platform-extension/
-│     ├─ pae-context-memory/
-│     └─ pae-local-tools/
-├─ rules/
-│  └─ pae/
-├─ agents/
-│  └─ pae/
-└─ workflows/
-   └─ pae/
+├─ roles/
+│  └─ inference/                      # 下发给推理同学角色
+│     └─ skills/
+│        └─ pae-profiling-triage/
+│           ├─ SKILL.md
+│           └─ references/triage.md
+└─ projects/
+   └─ pae/                            # 下发给 AI 负载分析平台项目
+      ├─ skills/
+      │  ├─ pae-platform-extension/
+      │  ├─ pae-context-memory/
+      │  └─ pae-local-tools/
+      ├─ rules/
+      │  ├─ pae-data-boundary.md
+      │  └─ pae-extension-contract.md
+      ├─ agents/
+      │  └─ pae-reviewer.yaml
+      └─ workflows/
+         └─ pae-add-capability/
 ```
 
-- `skills/inference/` 只放推理同学日常分析都需要的 Skill。
-- `skills/pae/`、`rules/pae/`、`agents/pae/`、`workflows/pae/` 放 PAE 平台研发资产。
+- `roles/<角色>/` 放按角色分配的资源；当前只有 `roles/inference/`。
+- `projects/<项目>/` 放按项目分配的资源；当前只有 `projects/pae/`。
+- 角色包和项目包内部再按 `skills/`、`rules/`、`agents/`、`workflows/` 分类。
 - 架构、上下文记忆、扩展约定和数据边界文档收在对应 Skill 的 `references/` 中。
 - 本地 MCP 模板收在 `pae-local-tools/references/mcp-template.yaml`。
 
@@ -34,4 +41,4 @@
 
 ## 使用方式
 
-本仓库是独立维护的最小资产结构，不自动修改现有 TeamAI 团队仓库。发布时可按 `inference` 角色和 `pae` 项目分别同步对应子目录。`pae-local-tools/references/mcp-template.yaml` 含 `__PAE_REPO__` 和 `__PAE_ROOTS__` 占位符，使用前替换为实际仓库路径和允许访问的数据目录。
+本仓库是独立维护的最小资产结构，不自动修改现有 TeamAI 团队仓库。发布时把 `roles/<角色>/` 对应到角色命名空间，把 `projects/<项目>/` 对应到项目命名空间。`projects/pae/skills/pae-local-tools/references/mcp-template.yaml` 含 `__PAE_REPO__` 和 `__PAE_ROOTS__` 占位符，使用前替换为实际仓库路径和允许访问的数据目录。

@@ -1,6 +1,6 @@
 # 能力设计
 
-请先读取 `teamai-assets/skills/pae/pae-platform-extension/SKILL.md`、`docs/extending.md` 和本次请求涉及的源码。
+请先读取 `teamai-assets/projects/pae/skills/pae-platform-extension/SKILL.md`、`docs/extending.md` 和本次请求涉及的源码。
 
 输出一份可执行设计：
 

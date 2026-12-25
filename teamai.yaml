@@ -1,0 +1,13 @@
+team: pae-team
+description: PAE 推理负载分析平台 TeamAI 资产仓库
+repo: https://github.com/947046599/pae-teamai-assets
+provider: github
+language: zh
+
+sharing:
+  gitExclude:
+    enabled: true
+  recall:
+    enabled: true
+  contributeHint:
+    enabled: true

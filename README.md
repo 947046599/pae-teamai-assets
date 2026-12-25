@@ -6,30 +6,33 @@
 
 ```text
 .
-├─ roles/
-│  └─ inference/                      # 下发给推理同学角色
-│     └─ skills/
-│        └─ pae-profiling-triage/
-│           ├─ SKILL.md
-│           └─ references/triage.md
-└─ projects/
-   └─ pae/                            # 下发给 AI 负载分析平台项目
-      ├─ skills/
-      │  ├─ pae-platform-extension/
-      │  ├─ pae-context-memory/
-      │  └─ pae-local-tools/
-      ├─ rules/
-      │  ├─ pae-data-boundary.md
-      │  └─ pae-extension-contract.md
-      ├─ agents/
-      │  └─ pae-reviewer.yaml
-      └─ workflows/
-         └─ pae-add-capability/
+├─ teamai.yaml
+├─ manifest/
+│  ├─ roles.yaml                      # 角色及其命名空间
+│  └─ projects.yaml                   # 项目及其命名空间
+├─ skills/
+│  ├─ inference/                      # 推理同学角色
+│  │  └─ pae-profiling-triage/
+│  └─ pae/                            # AI 负载分析平台项目
+│     ├─ pae-platform-extension/
+│     ├─ pae-context-memory/
+│     └─ pae-local-tools/
+├─ rules/
+│  └─ pae/
+│     ├─ pae-data-boundary.md
+│     └─ pae-extension-contract.md
+├─ agents/
+│  └─ pae/
+│     └─ pae-reviewer.yaml
+└─ workflows/
+   └─ pae/
+      └─ pae-add-capability/
 ```
 
-- `roles/<角色>/` 放按角色分配的资源；当前只有 `roles/inference/`。
-- `projects/<项目>/` 放按项目分配的资源；当前只有 `projects/pae/`。
-- 角色包和项目包内部再按 `skills/`、`rules/`、`agents/`、`workflows/` 分类。
+- `manifest/roles.yaml` 定义角色 `inference`，它接收 `skills/inference/`。
+- `manifest/projects.yaml` 定义项目 `pae`，它接收 `skills/pae/`、`rules/pae/`、`agents/pae/` 和 `workflows/pae/`。
+- 成员通过 `teamai roles set inference` 或在团队清单中分配角色；PAE 工作区通过 `teamai projects set pae` 激活项目。
+- 成员实际收到角色命名空间与当前激活项目命名空间的并集。
 - 架构、上下文记忆、扩展约定和数据边界文档收在对应 Skill 的 `references/` 中。
 - 本地 MCP 模板收在 `pae-local-tools/references/mcp-template.yaml`。
 
@@ -41,4 +44,4 @@
 
 ## 使用方式
 
-本仓库是独立维护的最小资产结构，不自动修改现有 TeamAI 团队仓库。发布时把 `roles/<角色>/` 对应到角色命名空间，把 `projects/<项目>/` 对应到项目命名空间。`projects/pae/skills/pae-local-tools/references/mcp-template.yaml` 含 `__PAE_REPO__` 和 `__PAE_ROOTS__` 占位符，使用前替换为实际仓库路径和允许访问的数据目录。
+本仓库本身就是 TeamAI 团队资产仓库。成员执行 `teamai init https://github.com/947046599/pae-teamai-assets` 接入后，按 `manifest/roles.yaml` 和 `manifest/projects.yaml` 下发资源。`skills/pae/pae-local-tools/references/mcp-template.yaml` 含 `__PAE_REPO__` 和 `__PAE_ROOTS__` 占位符，使用前替换为实际仓库路径和允许访问的数据目录。

@@ -1,0 +1,11 @@
+version: 1
+projects:
+  - id: pae
+    name: AI 负载分析平台
+    description: PAE 平台研发、扩展、评审和本地工具资产
+    resources:
+      knowledge: [pae]
+      skills: [pae]
+      learnings: [pae]
+      agents: [pae]
+      workflows: [pae]

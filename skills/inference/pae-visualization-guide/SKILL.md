@@ -15,19 +15,6 @@ description: 当用户想打开、查看或使用 PAE AI 负载分析平台的�
 4. 当前 Agent 有浏览器工具且用户要求打开时，可以直接打开；没有浏览器工具时输出可点击的 Markdown 链接和操作步骤。
 5. 不要声称自己看到了页面或读取了屏幕内容，除非浏览器工具确实返回了页面状态。
 
-## 本机一键启动
-
-用户说“在本机启动可视化界面”“本地打开 PAE”时，优先使用 TeamAI 下发的 `pae-visual-cli`：
-
-1. 先检查 `pae-visual --version`。命令不存在时，提示成员先运行 `teamai packages install` 安装团队包。
-2. 运行 `pae-visual doctor`。如果 Node、Docker 或 Git 检查失败，直接报告缺什么，不要继续假装启动成功。
-3. 运行 `pae-visual start`。成功以命令输出的地址为准，默认是 `http://127.0.0.1:3000/`。
-4. 需要时运行 `pae-visual open` 打开浏览器，或运行 `pae-visual status`、`pae-visual logs --tail 200`、`pae-visual stop`。
-5. 如果当前环境还没有安装 npm 包，但有 PAE 主项目源码，可以回退为：
-   `node tools/pae-visual-cli/bin/pae-visual.mjs start`
-6. 不要把 `pae-visual start` 放进自动钩子或 `postPull`；只在用户明确要求启动时执行。
-7. 页面本地查看图表不要求模型配置；只有右侧分析助手需要主项目配置 `OPENAI_BASE_URL`、`OPENAI_API_KEY`、`OPENAI_MODEL`。
-
 ## 页面路由
 
 | 用户意图 | 页面路由 | 需要用户做什么 |

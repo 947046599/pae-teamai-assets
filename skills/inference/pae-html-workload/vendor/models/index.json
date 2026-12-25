@@ -1,0 +1,116 @@
+{
+  "schema": "pae-workload-models/v1",
+  "engineVersion": 32,
+  "models": [
+    {
+      "id": "DeepSeek-V4-Flash",
+      "slug": "deepseek-v4-flash",
+      "file": "vendor/models/deepseek-v4-flash.json",
+      "chain": "hc",
+      "layers": 43,
+      "unitForm": null,
+      "denseFFN": false,
+      "moeFFN": false
+    },
+    {
+      "id": "DeepSeek-V4-Pro",
+      "slug": "deepseek-v4-pro",
+      "file": "vendor/models/deepseek-v4-pro.json",
+      "chain": "hc",
+      "layers": 61,
+      "unitForm": null,
+      "denseFFN": false,
+      "moeFFN": false
+    },
+    {
+      "id": "GLM5.1",
+      "slug": "glm5-1",
+      "file": "vendor/models/glm5-1.json",
+      "chain": "glm",
+      "layers": 78,
+      "unitForm": null,
+      "denseFFN": false,
+      "moeFFN": false
+    },
+    {
+      "id": "GLM5.2",
+      "slug": "glm5-2",
+      "file": "vendor/models/glm5-2.json",
+      "chain": "glm",
+      "layers": 78,
+      "unitForm": "pair",
+      "denseFFN": false,
+      "moeFFN": false
+    },
+    {
+      "id": "Qwen3.5-27B",
+      "slug": "qwen3-5-27b",
+      "file": "vendor/models/qwen3-5-27b.json",
+      "chain": "qwen",
+      "layers": 48,
+      "unitForm": "pair",
+      "denseFFN": true,
+      "moeFFN": false
+    },
+    {
+      "id": "Qwen3.6-27B",
+      "slug": "qwen3-6-27b",
+      "file": "vendor/models/qwen3-6-27b.json",
+      "chain": "qwen",
+      "layers": 64,
+      "unitForm": "pair",
+      "denseFFN": true,
+      "moeFFN": false
+    },
+    {
+      "id": "Qwen3.5-35B",
+      "slug": "qwen3-5-35b",
+      "file": "vendor/models/qwen3-5-35b.json",
+      "chain": "qwen",
+      "layers": 40,
+      "unitForm": "pair",
+      "denseFFN": false,
+      "moeFFN": true
+    },
+    {
+      "id": "Qwen3.5-122B",
+      "slug": "qwen3-5-122b",
+      "file": "vendor/models/qwen3-5-122b.json",
+      "chain": "qwen",
+      "layers": 48,
+      "unitForm": "pair",
+      "denseFFN": false,
+      "moeFFN": true
+    },
+    {
+      "id": "Qwen3.5-397B",
+      "slug": "qwen3-5-397b",
+      "file": "vendor/models/qwen3-5-397b.json",
+      "chain": "qwen",
+      "layers": 60,
+      "unitForm": "pair",
+      "denseFFN": false,
+      "moeFFN": true
+    },
+    {
+      "id": "MiniMax-M3",
+      "slug": "minimax-m3",
+      "file": "vendor/models/minimax-m3.json",
+      "chain": "mm3",
+      "layers": 60,
+      "unitForm": null,
+      "denseFFN": false,
+      "moeFFN": true
+    },
+    {
+      "id": "A5-Step",
+      "slug": "a5-step",
+      "file": "vendor/models/a5-step.json",
+      "chain": "step",
+      "layers": 47,
+      "unitForm": "pair",
+      "denseFFN": false,
+      "moeFFN": false
+    }
+  ]
+}

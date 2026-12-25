@@ -1,0 +1,48 @@
+{
+  "id": "Qwen3.5-122B",
+  "chain": "qwen",
+  "layers": 48,
+  "blocks": [
+    {
+      "repeat": 12,
+      "parts": [
+        [
+          "LA",
+          3
+        ],
+        [
+          "FA",
+          1
+        ]
+      ]
+    }
+  ],
+  "unitForm": "pair",
+  "moeFFN": true,
+  "preIndex": true,
+  "typeHints": {
+    "LA": [
+      "GemmaRmsNorm",
+      "ChunkGatedDelta",
+      "ChunkGateDelta",
+      "CausalConv1D",
+      "Conv1D",
+      "GDN",
+      "Gdn",
+      "DeltaNet",
+      "DeltaRule",
+      "GatedDelta",
+      "LinearAttention"
+    ],
+    "FA": [
+      "FusedInferAttentionScore"
+    ],
+    "MoE": [
+      "MoeGatingTopK",
+      "MoeTokenUnpermute",
+      "DispatchFFNCombine",
+      "MegaMoE",
+      "Experts"
+    ]
+  }
+}

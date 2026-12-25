@@ -1,0 +1,44 @@
+{
+  "id": "GLM5.1",
+  "chain": "glm",
+  "layers": 78,
+  "blocks": [
+    {
+      "repeat": 3,
+      "parts": [
+        [
+          "Dense",
+          1
+        ]
+      ]
+    },
+    {
+      "repeat": 75,
+      "parts": [
+        [
+          "DSA",
+          1
+        ]
+      ]
+    }
+  ],
+  "singleTypes": [
+    "Dense"
+  ],
+  "typeHints": {
+    "Dense": [
+      "SwiGLU",
+      "Gelu"
+    ],
+    "DSA": [
+      "LightningIndex",
+      "SparseFlashAttention"
+    ],
+    "MoE": [
+      "MoeGatingTopK",
+      "DispatchFFNCombine",
+      "MegaMoE",
+      "Experts"
+    ]
+  }
+}

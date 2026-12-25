@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="pae-theme-light pae-embed" data-pae-html-workload="offline">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__PAE_TITLE__</title>
+<script>
+(function () {
+  try {
+    var q = location.search || '';
+    var theme = 'light';
+    var m = /(?:\?|&)theme=(dark|light)(?:&|$)/.exec(q);
+    if (m) theme = m[1];
+    else if (localStorage.getItem('paeTheme') === 'dark') theme = 'dark';
+    document.documentElement.classList.remove('pae-theme-light', 'pae-theme-dark');
+    document.documentElement.classList.add(theme === 'dark' ? 'pae-theme-dark' : 'pae-theme-light');
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  } catch (e) {}
+})();
+</script>
+<style>
+__PAE_WORKLOAD_STYLE__
+</style>
+</head>
+<body>
+
+<aside id="pae-nav">
+  <div class="nav-brand">
+    <div class="nav-logo-mark">AI</div>
+    <div>
+      <div class="nav-logo-title">可视化负载分析</div>
+      <div class="nav-logo-sub">平台</div>
+    </div>
+  </div>
+  <a class="nav-btn" id="nav-home" href="../#home">工作台</a>
+  <div class="nav-section" aria-hidden="true"></div>
+  <a class="nav-btn is-active" id="nav-workload-analysis" href="../#workload-analysis">AI负载分析</a>
+  <a class="nav-btn" id="nav-kv-calculator" href="../#kv-calculator">显存计算</a>
+</aside>
+<div id="pae-shell-main">
+
+<header id="topbar">
+  <button id="btnNavToggle" type="button" title="隐藏侧栏" aria-controls="pae-nav" aria-expanded="true"><span class="nav-toggle-ic" aria-hidden="true"></span></button>
+  <div class="logo"><span class="ic">PA</span><span>昇腾 Profiling · 模型结构耗时可视化</span></div>
+  <div id="dsChips"></div>
+  <div class="tb-right">
+    <button id="btnAdd" class="primary">＋ 导入数据</button>
+    <button id="btnRefresh">↻</button>
+    <button id="btnDel" class="danger" disabled>删除数据集</button>
+    <button id="btnChatToggle" type="button" title="隐藏分析助手" aria-controls="chat" aria-expanded="true">分析助手</button>
+  </div>
+</header>
+
+<div id="statusbar"></div>
+
+<div id="gallery">
+  <div class="hero" id="heroEmpty">
+    <h2 class="hero-standalone">导入一份 Profiling，查看模型分层结构与算子耗时</h2>
+    <h2 class="hero-embed">当前数据组未挂载 Profiling 目录</h2>
+    <p>请选到正确那一层：整模型选<strong>直接含</strong> <span class="mono">ASCEND_PROFILER_OUTPUT</span> 的目录；
+       也可以选它的上一层，只要这一层的子目录都是文件夹，且任意一个子目录的下一层有 <span class="mono">ASCEND_PROFILER_OUTPUT</span>。
+       不要选进 <span class="mono">ASCEND_PROFILER_OUTPUT</span> 里面。</p>
+    <p>请使用 Chrome / Edge。导入时授权读取本机文件夹，数据不会上传到平台。</p>
+    <button class="big" id="heroBtn">选择文件夹导入</button>
+  </div>
+  <div class="cards" id="cards"></div>
+</div>
+
+<main id="app">
+  <aside id="left">
+    <div class="lhead">
+      <span class="tt">模型结构</span>
+      <span id="treeHint" class="tt" style="margin-left:auto"></span>
+    </div>
+    <div id="archBox">
+      <div class="a-head">
+        <span class="tt">模型架构</span>
+        <span id="archMeta" class="tt"></span>
+      </div>
+      <div id="arch"></div>
+      <div id="archNote"></div>
+    </div>
+    <div id="tree"><div class="loading-hint">解析中…</div></div>
+    <!-- 图例按当前数据集动态渲染（ui.renderLegend）：仅显示命中模型的层型
+         （如 Qwen3.5 = LA/FA，无 SWA/C4A/C128A）+ 通用项（FFN/MoE 阶段、通信、
+         Cast、ArgMax、Hc 标记[仅 Hc 方案]、其他），未命中模型不显示层型 -->
+    <div id="legend"></div>
+  </aside>
+  <section id="right">
+    <div id="summbar"></div>
+    <div id="modbar"></div>
+    <div id="view">
+      <div id="bandPanel" class="panel">
+        <div class="p-head">
+          <span class="pt" id="bandTitle">—</span>
+          <span class="pm" id="bandMeta"></span>
+        </div>
+        <div class="p-body">
+          <div id="bandWrap">
+            <canvas id="band"></canvas>
+            <div id="tip"></div>
+          </div>
+          <div id="axisWrap"><canvas id="axis"></canvas></div>
+          <div id="bandStat"></div>
+        </div>
+      </div>
+      <div id="tablePanel" class="panel">
+        <div class="p-head">
+          <span class="pt">算子统计</span>
+          <div class="scopeSeg" id="scopeSeg"></div>
+          <div class="sp">
+            <input id="tblFilter" class="tfilt" type="text"
+                   placeholder="筛选算子（Name / Input Shapes）…" spellcheck="false">
+            <button id="tblFilterX" class="tfilt-x" title="清除筛选" style="display:none">✕</button>
+            <button id="btnCopyTsv" title="复制为 TSV">复制</button>
+            <button id="btnDlCsv" title="下载 CSV（UTF-8 BOM）">下载 CSV</button>
+            <button id="btnDlJson">下载 JSON</button>
+          </div>
+        </div>
+        <div id="tabWrap"><div class="loading-hint">选择左侧结构范围以查看算子统计</div></div>
+      </div>
+    </div>
+  </section>
+  <aside id="chat">
+    <div id="chatResize" role="separator" aria-orientation="vertical" aria-label="拖动调整对话宽度" title="拖动调整宽度"></div>
+    <div class="chat-head">分析助手 <span id="chatScope" class="chat-scope"></span>
+      <button type="button" id="btnChatHide" title="隐藏分析助手" aria-label="隐藏分析助手">✕</button>
+    </div>
+    <div id="chatMount"></div>
+  </aside>
+</main>
+</div>
+
+<div id="drawer">
+  <div class="d-head"><span class="dt" id="drwTitle">算子详情</span>
+    <button id="drwClose">✕</button></div>
+  <div class="d-body" id="drwBody"></div>
+</div>
+
+<div id="mask">
+  <div id="dlg">
+    <div class="dg-t" id="dgTitle">提示</div>
+    <div class="dg-b" id="dgBody"></div>
+    <div class="dg-f" id="dgFoot"></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<script id="pae-model-catalog" type="application/json">__PAE_MODEL_CATALOG_JSON__</script>
+<script>__PAE_MODELS_RUNTIME__</script>
+<script>__PAE_WORKLOAD_ENGINE_BUNDLE__</script>
+<script>__PAE_WORKLOAD_UI__</script>
+<script id="pae-payload" type="application/json">__PAE_PAYLOAD_JSON__</script>
+<script id="pae-bootstrap-meta" type="application/json">__PAE_BOOTSTRAP_META_JSON__</script>
+<script>__PAE_OFFLINE_RUNTIME__</script>
+</body>
+</html>

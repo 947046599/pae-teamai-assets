@@ -1,0 +1,4051 @@
+{
+  "schemaVersion": 1,
+  "id": "qwen3_8_flash_next",
+  "label": "Qwen3.8-Flash-Next",
+  "source": {
+    "modelFile": "frontend/vllm-model-visualize/models/qwen3_8_flash_next.js",
+    "structureFile": null,
+    "structureMode": "unavailable"
+  },
+  "model": {
+    "id": "qwen3_8_flash_next",
+    "label": "Qwen3.8-Flash-Next",
+    "versions": [
+      {
+        "id": "A2-20261124",
+        "graph": "main"
+      }
+    ],
+    "graphs": {
+      "main": {
+        "source": "算子来自 vllm-ascend 的 Qwen3.8-Flash-Next 文本解码层，profile 对照 A2 vllm_profile_20261124_single。",
+        "remark": "allGather、reduceScatter 和单独的 DynamicQuant 不画。MTP 和视觉塔不在这张语言模型图里。",
+        "shapeTerms": [
+          {
+            "key": "T",
+            "text": "这一步的 token 数。Prefill 是本步序列长度，decode 通常每个请求是 1。"
+          },
+          {
+            "key": "hidden",
+            "text": "hidden_size，Qwen3.8-Flash-Next 是 2560。"
+          },
+          {
+            "key": "hc",
+            "text": "HyperConnection 的路数，hc_count = 4。四路拼在一起是 10240。"
+          },
+          {
+            "key": "lowrank",
+            "text": "HyperConnection 的瓶颈宽度，hc_lowrank = 320。"
+          },
+          {
+            "key": "qkv",
+            "text": "GDN 的 mixed_qkv 宽度。key_dim × 2 + value_dim = 10240。"
+          },
+          {
+            "key": "conv_dim",
+            "text": "GDN 的 conv 状态宽度，等于 qkv 宽 10240。"
+          },
+          {
+            "key": "v_heads",
+            "text": "GDN 的 V 头数，48。"
+          },
+          {
+            "key": "head_dim",
+            "text": "单头宽度。GDN 和 indexer 是 128，QSA 的 Q/K 是 256。"
+          },
+          {
+            "key": "value_dim",
+            "text": "GDN 拼回头后的 V 宽度，48 × 128 = 6144。"
+          },
+          {
+            "key": "q_dim",
+            "text": "QSA 的 Q 宽度，24 × 256 = 6144。"
+          },
+          {
+            "key": "q",
+            "text": "从 qkv 拆出的 Q。QSA 是 24 × 256。"
+          },
+          {
+            "key": "kv",
+            "text": "从 qkv 拆出的 K/V。QSA 各 2 个头。"
+          },
+          {
+            "key": "heads",
+            "text": "QSA 融合核里的头维，单头宽 256。"
+          },
+          {
+            "key": "idx_h",
+            "text": "indexer 的 query 头数，indexer_n_heads = 4。"
+          },
+          {
+            "key": "idx_q",
+            "text": "indexer query 宽度，4 × 128 = 512。"
+          },
+          {
+            "key": "idx_k",
+            "text": "indexer 共享 key 的宽度，128。"
+          },
+          {
+            "key": "blocks",
+            "text": "压缩后的 indexer 块数。compress_ratio = 4，一块 4 个 token。"
+          },
+          {
+            "key": "515",
+            "text": "indexer 交出来的列数。512 个块加上最多 3 个尾 token。"
+          },
+          {
+            "key": "experts",
+            "text": "路由专家总数，num_experts = 512。"
+          },
+          {
+            "key": "inter",
+            "text": "专家中间宽度，moe_intermediate_size = 640。shared expert 同样是 640。"
+          },
+          {
+            "key": "n",
+            "text": "按专家派发之后的行数。一个 token 会复制到它选中的每个专家上。"
+          },
+          {
+            "key": "vocab",
+            "text": "词表大小，vocab_size = 248320。"
+          },
+          {
+            "key": "16",
+            "text": "GDN 的 query / key 头数，也是 PLE 的 hash 头数。"
+          },
+          {
+            "key": "24",
+            "text": "QSA 的 query 头数。"
+          },
+          {
+            "key": "48",
+            "text": "GDN 的 V 头数，也是 ssm 状态的第一维。"
+          },
+          {
+            "key": "128",
+            "text": "GDN 和 indexer 的 head_dim。"
+          },
+          {
+            "key": "256",
+            "text": "QSA 的 head_dim。"
+          },
+          {
+            "key": "10",
+            "text": "每个 token 选中的专家数，num_experts_per_tok = 10。"
+          },
+          {
+            "key": "512",
+            "text": "路由专家总数。"
+          }
+        ],
+        "bookends": {
+          "head": [
+            {
+              "id": "embed",
+              "label": "Embedding"
+            }
+          ],
+          "tail": [
+            {
+              "id": "fnorm",
+              "label": "Final Mixer"
+            },
+            {
+              "id": "lmhead",
+              "label": "LM Head"
+            }
+          ]
+        },
+        "sections": [
+          {
+            "label": "GDN · 35 层",
+            "title": "Gated DeltaNet + MoE",
+            "from": 0,
+            "to": 2,
+            "note": "L1、L3、L5–L7、…、L45–L47。每四层的前三层。L1 注意力前没有待写回的块，是 mix；从 L3 起是 combine_and_mix。L2 另见 PLE。",
+            "attn": "gdn",
+            "mlp": "moe"
+          },
+          {
+            "label": "L2 · PLE",
+            "title": "Gated DeltaNet + PLE + MoE",
+            "from": 1,
+            "to": 1,
+            "note": "仅 L2。ple_layer_ids = [2]。先把 L1 的 MoE 写回，再加上 n-gram，然后 mix 进 GDN。",
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": true
+          },
+          {
+            "label": "QSA · 12 层",
+            "title": "Qwen Sparse Attention + MoE",
+            "from": 3,
+            "to": 3,
+            "note": "L4、L8、…、L48。full_attention_interval = 4。",
+            "attn": "qsa",
+            "mlp": "moe"
+          }
+        ],
+        "layers": [
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": true,
+            "title": "GDN + PLE + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "gdn",
+            "mlp": "moe",
+            "ple": false,
+            "title": "GDN + MoE"
+          },
+          {
+            "attn": "qsa",
+            "mlp": "moe",
+            "ple": false,
+            "title": "QSA + MoE"
+          }
+        ],
+        "modules": {
+          "gdn": {
+            "label": "GDN",
+            "title": "Gated DeltaNet",
+            "summary": "投影之后一次 qwen_gdn_attention_core。conv、gating、l2norm、recurrent 在融合内部。两张 kv cache 是 conv 状态和 ssm 状态。",
+            "nodes": [
+              {
+                "id": "h",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "AscendGatedDeltaNetAttention.forward",
+                "detail": "hidden = 2560。gqa_interleaved_layout = false，不走 fused_qkvzba_split_reshape_cat。",
+                "col": 0,
+                "row": 0
+              },
+              {
+                "id": "wqkv",
+                "kind": "weight",
+                "name": "in_proj_qkvz",
+                "shape": "[hidden → qkv + z]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "K 头 16×128，V 头 48×128。qkv 宽 10240，z 宽 6144，合起来 16384。",
+                "col": 1,
+                "row": 0
+              },
+              {
+                "id": "qkv",
+                "kind": "op",
+                "name": "F.linear",
+                "shape": "[T, qkv + z]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "torch.ops.vllm.unquantized_gemm。A2 样本落 MatMulV2，不是 QuantBatchMatmul。",
+                "col": 0,
+                "row": 1,
+                "profile": [
+                  "aclnnMatmul_MatMulCommon_MatMulV2"
+                ]
+              },
+              {
+                "id": "mqkv",
+                "kind": "tensor",
+                "name": "mixed_qkv",
+                "shape": "[T, qkv]",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "AscendGatedDeltaNetAttention.forward",
+                "detail": "split 出的前半，宽 key_dim×2 + value_dim = 10240。",
+                "col": 0,
+                "row": 2
+              },
+              {
+                "id": "z",
+                "kind": "tensor",
+                "name": "z",
+                "shape": "[T, 48, 128]",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "AscendGatedDeltaNetAttention.forward",
+                "detail": "输出门。output_gate_type = sigmoid，乘门收在后面的 RMSNormGated 里。",
+                "col": 1,
+                "row": 2
+              },
+              {
+                "id": "wba",
+                "kind": "weight",
+                "name": "in_proj_ba",
+                "shape": "[hidden → 2 × v_heads]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "b 和 a 各 48 维，合起来 96。",
+                "col": 1,
+                "row": 3
+              },
+              {
+                "id": "ba",
+                "kind": "op",
+                "name": "F.linear",
+                "shape": "[T, 2 × v_heads]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "再 view 成 b、a。A2 样本落 MatMulV2。",
+                "col": 0,
+                "row": 3,
+                "profile": [
+                  "aclnnMatmul_MatMulCommon_MatMulV2"
+                ]
+              },
+              {
+                "id": "a",
+                "kind": "tensor",
+                "name": "a",
+                "shape": "[T, 48]",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "AscendGatedDeltaNetAttention._split_ba_for_tp",
+                "detail": "送进 qwen_gdn_attention_core，内部变成衰减 g。",
+                "col": 0,
+                "row": 4
+              },
+              {
+                "id": "b",
+                "kind": "tensor",
+                "name": "b",
+                "shape": "[T, 48]",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "AscendGatedDeltaNetAttention._split_ba_for_tp",
+                "detail": "送进 qwen_gdn_attention_core，内部变成 beta。",
+                "col": 1,
+                "row": 4
+              },
+              {
+                "id": "wc",
+                "kind": "weight",
+                "name": "conv1d",
+                "shape": "[conv_dim → conv_dim]",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "initialize_packed_conv_weight",
+                "detail": "打包后的权重是 [4, conv_dim]。conv_dim = 10240，kernel 宽 linear_conv_kernel_dim = 4。",
+                "col": 2,
+                "row": 4
+              },
+              {
+                "id": "wa",
+                "kind": "weight",
+                "name": "A_log / dt_bias",
+                "shape": "[v_heads → v_heads]",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "DeviceOperator.fused_gdn_gating",
+                "detail": "按 V 头 48 逐元素用。A_log 是 fp32。",
+                "col": 3,
+                "row": 4
+              },
+              {
+                "id": "core",
+                "kind": "fusion",
+                "name": "qwen_gdn_attention_core",
+                "shape": "core_attn_out, kv cache",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "AscendGatedDeltaNetAttention.forward",
+                "detail": "torch.ops.vllm.qwen_gdn_attention_core。一次调用收进 conv、gating、l2norm 和 recurrent，并按 slot 读写两份 kv cache。点开查看内部。",
+                "col": 0,
+                "row": 5,
+                "inner": {
+                  "nodes": [
+                    {
+                      "id": "a",
+                      "kind": "tensor",
+                      "name": "a",
+                      "shape": "[T, 48]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "AscendGatedDeltaNetAttention._split_ba_for_tp",
+                      "detail": "",
+                      "col": 0,
+                      "row": 0
+                    },
+                    {
+                      "id": "b",
+                      "kind": "tensor",
+                      "name": "b",
+                      "shape": "[T, 48]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "AscendGatedDeltaNetAttention._split_ba_for_tp",
+                      "detail": "",
+                      "col": 1,
+                      "row": 0
+                    },
+                    {
+                      "id": "mqkv",
+                      "kind": "tensor",
+                      "name": "mixed_qkv",
+                      "shape": "[T, qkv]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "qwen_gdn_attention_core",
+                      "detail": "",
+                      "col": 2,
+                      "row": 0
+                    },
+                    {
+                      "id": "wa",
+                      "kind": "weight",
+                      "name": "A_log / dt_bias",
+                      "shape": "[v_heads → v_heads]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "DeviceOperator.fused_gdn_gating",
+                      "detail": "",
+                      "col": 0,
+                      "row": 1
+                    },
+                    {
+                      "id": "gating",
+                      "kind": "op",
+                      "name": "fused_gdn_gating",
+                      "shape": "[1, T, 48]",
+                      "file": "vllm_ascend/device/device_op.py",
+                      "symbol": "DeviceOperator.fused_gdn_gating",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。核是 fused_gdn_gating_kernel。g = -exp(A_log) * softplus(a + dt_bias)，beta = sigmoid(b)。",
+                      "col": 1,
+                      "row": 1,
+                      "profile": [
+                        "fused_gdn_gating_kernel"
+                      ]
+                    },
+                    {
+                      "id": "wc",
+                      "kind": "weight",
+                      "name": "conv1d",
+                      "shape": "[conv_dim → conv_dim]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "initialize_packed_conv_weight",
+                      "detail": "",
+                      "col": 2,
+                      "row": 1
+                    },
+                    {
+                      "id": "conv",
+                      "kind": "op",
+                      "name": "causal_conv1d_update",
+                      "shape": "[T, qkv]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "AscendGatedDeltaNetAttention._forward_core",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。decode 走 causal_conv1d_update，按 cache index 读写右边的 kv cache。prefill 换成 causal_conv1d_fn。",
+                      "col": 3,
+                      "row": 1,
+                      "profile": [
+                        "CausalConv1d"
+                      ]
+                    },
+                    {
+                      "id": "cstate",
+                      "kind": "cache",
+                      "name": "kv cache",
+                      "shape": "conv_dim × 3",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "causal_conv1d_update",
+                      "detail": "写入 self.kv_cache[0]。",
+                      "col": 4,
+                      "row": 1
+                    },
+                    {
+                      "id": "g",
+                      "kind": "tensor",
+                      "name": "g",
+                      "shape": "[1, T, 48]",
+                      "file": "vllm_ascend/device/device_op.py",
+                      "symbol": "DeviceOperator.fused_gdn_gating",
+                      "detail": "fp32，小于等于 0。",
+                      "col": 0,
+                      "row": 2
+                    },
+                    {
+                      "id": "beta",
+                      "kind": "tensor",
+                      "name": "beta",
+                      "shape": "[1, T, 48]",
+                      "file": "vllm_ascend/device/device_op.py",
+                      "symbol": "DeviceOperator.fused_gdn_gating",
+                      "detail": "",
+                      "col": 1,
+                      "row": 2
+                    },
+                    {
+                      "id": "q",
+                      "kind": "tensor",
+                      "name": "q",
+                      "shape": "[T, 16, 128]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "AscendGatedDeltaNetAttention.rearrange_mixed_qkv",
+                      "detail": "rearrange 拆出来的，不是单独 kernel。",
+                      "col": 2,
+                      "row": 2
+                    },
+                    {
+                      "id": "k",
+                      "kind": "tensor",
+                      "name": "k",
+                      "shape": "[T, 16, 128]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "AscendGatedDeltaNetAttention.rearrange_mixed_qkv",
+                      "detail": "",
+                      "col": 3,
+                      "row": 2
+                    },
+                    {
+                      "id": "v",
+                      "kind": "tensor",
+                      "name": "v",
+                      "shape": "[T, 48, 128]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "AscendGatedDeltaNetAttention.rearrange_mixed_qkv",
+                      "detail": "V 不做 l2norm，直接进 recurrent。",
+                      "col": 4,
+                      "row": 2
+                    },
+                    {
+                      "id": "l2q",
+                      "kind": "op",
+                      "name": "l2norm_fwd",
+                      "shape": "[T, 16, 128]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "AscendGatedDeltaNetAttention._forward_core",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。decode 对 q 调用一次。",
+                      "col": 2,
+                      "row": 3,
+                      "profile": [
+                        "l2norm_fwd_kernel2"
+                      ]
+                    },
+                    {
+                      "id": "l2k",
+                      "kind": "op",
+                      "name": "l2norm_fwd",
+                      "shape": "[T, 16, 128]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "AscendGatedDeltaNetAttention._forward_core",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。decode 对 k 再调用一次。",
+                      "col": 3,
+                      "row": 3,
+                      "profile": [
+                        "l2norm_fwd_kernel2"
+                      ]
+                    },
+                    {
+                      "id": "qn",
+                      "kind": "tensor",
+                      "name": "q",
+                      "shape": "[T, 16, 128]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "l2norm_fwd",
+                      "detail": "",
+                      "col": 2,
+                      "row": 4
+                    },
+                    {
+                      "id": "kn",
+                      "kind": "tensor",
+                      "name": "k",
+                      "shape": "[T, 16, 128]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "l2norm_fwd",
+                      "detail": "",
+                      "col": 3,
+                      "row": 4
+                    },
+                    {
+                      "id": "rec",
+                      "kind": "op",
+                      "name": "recurrent_gated_delta_rule",
+                      "shape": "[T, 48, 128]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "AscendGatedDeltaNetAttention._forward_core",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。decode 走 recurrent_gated_delta_rule。prefill 走 ChunkGatedDeltaRuleFwd，A2 样本里只有 36 次。",
+                      "col": 2,
+                      "row": 5,
+                      "profile": [
+                        "aclnnRecurrentGatedDeltaRule_RecurrentGatedDeltaRule_RecurrentGatedDeltaRule",
+                        "ChunkGatedDeltaRuleFwd"
+                      ]
+                    },
+                    {
+                      "id": "cout",
+                      "kind": "tensor",
+                      "name": "core_attn_out",
+                      "shape": "[T, 48, 128]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "qwen_gdn_attention_core",
+                      "detail": "",
+                      "col": 2,
+                      "row": 6
+                    },
+                    {
+                      "id": "ssm",
+                      "kind": "cache",
+                      "name": "kv cache",
+                      "shape": "[48, 128, 128]",
+                      "file": "vllm_ascend/ops/gdn.py",
+                      "symbol": "recurrent_gated_delta_rule",
+                      "detail": "写入 self.kv_cache[1]。",
+                      "col": 3,
+                      "row": 6
+                    }
+                  ],
+                  "edges": [
+                    [
+                      "a",
+                      "gating"
+                    ],
+                    [
+                      "b",
+                      "gating"
+                    ],
+                    [
+                      "wa",
+                      "gating"
+                    ],
+                    [
+                      "gating",
+                      "g"
+                    ],
+                    [
+                      "gating",
+                      "beta"
+                    ],
+                    [
+                      "mqkv",
+                      "conv"
+                    ],
+                    [
+                      "wc",
+                      "conv"
+                    ],
+                    [
+                      "conv",
+                      "q"
+                    ],
+                    [
+                      "conv",
+                      "k"
+                    ],
+                    [
+                      "conv",
+                      "v"
+                    ],
+                    [
+                      "conv",
+                      "cstate"
+                    ],
+                    [
+                      "q",
+                      "l2q"
+                    ],
+                    [
+                      "k",
+                      "l2k"
+                    ],
+                    [
+                      "l2q",
+                      "qn"
+                    ],
+                    [
+                      "l2k",
+                      "kn"
+                    ],
+                    [
+                      "qn",
+                      "rec"
+                    ],
+                    [
+                      "beta",
+                      "rec",
+                      "down",
+                      "",
+                      -35
+                    ],
+                    [
+                      "g",
+                      "rec",
+                      "down",
+                      "low",
+                      -70
+                    ],
+                    [
+                      "kn",
+                      "rec",
+                      "down",
+                      "",
+                      35
+                    ],
+                    [
+                      "v",
+                      "rec",
+                      "down",
+                      "low",
+                      70
+                    ],
+                    [
+                      "rec",
+                      "cout"
+                    ],
+                    [
+                      "rec",
+                      "ssm"
+                    ]
+                  ]
+                },
+                "profile": [
+                  "aclnnRecurrentGatedDeltaRule_RecurrentGatedDeltaRule_RecurrentGatedDeltaRule",
+                  "ChunkGatedDeltaRuleFwd"
+                ]
+              },
+              {
+                "id": "cout",
+                "kind": "tensor",
+                "name": "core_attn_out",
+                "shape": "[T, 48, 128]",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "AscendGatedDeltaNetAttention.forward",
+                "detail": "",
+                "col": 0,
+                "row": 6
+              },
+              {
+                "id": "cstate",
+                "kind": "cache",
+                "name": "kv cache",
+                "shape": "conv_dim × 3",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "AscendGatedDeltaNetAttention.forward",
+                "detail": "这次调用写入的 conv 状态，self.kv_cache[0]。causal_conv1d_update 按 cache index 读写。",
+                "col": 1,
+                "row": 6
+              },
+              {
+                "id": "ssm",
+                "kind": "cache",
+                "name": "kv cache",
+                "shape": "[48, 128, 128]",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "AscendGatedDeltaNetAttention.forward",
+                "detail": "这次调用写入的 ssm 状态，self.kv_cache[1]。dtype 来自 mamba_ssm_dtype = float32。",
+                "col": 2,
+                "row": 6
+              },
+              {
+                "id": "wn",
+                "kind": "weight",
+                "name": "norm",
+                "shape": "[head_dim → head_dim]",
+                "file": "vllm_ascend/ops/layernorm.py",
+                "symbol": "AscendRMSNormGated.forward_oot",
+                "detail": "RMSNormGated 的 gamma，head_v_dim = 128。门是 sigmoid。",
+                "col": 1,
+                "row": 12
+              },
+              {
+                "id": "rms",
+                "kind": "op",
+                "name": "layer_norm_fwd_npu",
+                "shape": "[T, 48, 128]",
+                "file": "vllm_ascend/ops/layernorm.py",
+                "symbol": "AscendRMSNormGated.forward_oot",
+                "detail": "Triton 核 _layer_norm_fwd_1pass_kernel_npu。norm_before_gate，z 走 sigmoid，不再单列 Sigmoid。",
+                "col": 0,
+                "row": 13,
+                "profile": [
+                  "_layer_norm_fwd_1pass_kernel_npu"
+                ]
+              },
+              {
+                "id": "gated",
+                "kind": "tensor",
+                "name": "core_attn_out",
+                "shape": "[T, value_dim]",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "AscendGatedDeltaNetAttention.forward",
+                "detail": "把头拼回去，value_dim = 6144。",
+                "col": 0,
+                "row": 14
+              },
+              {
+                "id": "wo",
+                "kind": "weight",
+                "name": "out_proj",
+                "shape": "[value_dim → hidden]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "",
+                "col": 1,
+                "row": 14
+              },
+              {
+                "id": "o",
+                "kind": "op",
+                "name": "F.linear",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "A2 样本落 MatMulV2。TP 上的 reduceScatter 不画。",
+                "col": 0,
+                "row": 15,
+                "profile": [
+                  "aclnnMatmul_MatMulCommon_MatMulV2"
+                ]
+              },
+              {
+                "id": "out",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/gdn.py",
+                "symbol": "AscendGatedDeltaNetAttention.forward",
+                "detail": "",
+                "col": 0,
+                "row": 16
+              }
+            ],
+            "edges": [
+              [
+                "h",
+                "qkv"
+              ],
+              [
+                "wqkv",
+                "qkv"
+              ],
+              [
+                "qkv",
+                "mqkv"
+              ],
+              [
+                "qkv",
+                "z"
+              ],
+              [
+                "h",
+                "ba"
+              ],
+              [
+                "wba",
+                "ba"
+              ],
+              [
+                "ba",
+                "a"
+              ],
+              [
+                "ba",
+                "b"
+              ],
+              [
+                "mqkv",
+                "core"
+              ],
+              [
+                "a",
+                "core"
+              ],
+              [
+                "b",
+                "core"
+              ],
+              [
+                "wc",
+                "core"
+              ],
+              [
+                "wa",
+                "core"
+              ],
+              [
+                "core",
+                "cout"
+              ],
+              [
+                "core",
+                "cstate"
+              ],
+              [
+                "core",
+                "ssm"
+              ],
+              [
+                "cout",
+                "rms"
+              ],
+              [
+                "z",
+                "rms"
+              ],
+              [
+                "wn",
+                "rms"
+              ],
+              [
+                "rms",
+                "gated"
+              ],
+              [
+                "gated",
+                "o"
+              ],
+              [
+                "wo",
+                "o"
+              ],
+              [
+                "o",
+                "out"
+              ]
+            ]
+          },
+          "qsa": {
+            "label": "QSA",
+            "title": "Qwen Sparse Attention",
+            "summary": "拆分和 MRoPE 收成 triton_split_qkv_rmsnorm_mrope。indexer 选块，主注意力是 generic_block_sparse_attention。",
+            "nodes": [
+              {
+                "id": "h",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQwen4ExpQSAAttention._run_qsa",
+                "detail": "hidden = 2560。Q 24 头，KV 2 头，head 256。",
+                "col": 0,
+                "row": 0
+              },
+              {
+                "id": "wqkv",
+                "kind": "weight",
+                "name": "qkv_proj",
+                "shape": "[hidden → 2×q + 2×kv]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "attn_output_gate 打开。Q 24×256 再乘 2，KV 2×256。合起来 13312。",
+                "col": 1,
+                "row": 0
+              },
+              {
+                "id": "qkv",
+                "kind": "op",
+                "name": "F.linear",
+                "shape": "[T, 2×q + 2×kv]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "A2 样本在 DynamicQuant 之后落 QuantBatchMatmulV3。DynamicQuant 不单列。",
+                "col": 0,
+                "row": 1,
+                "profile": [
+                  "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3"
+                ]
+              },
+              {
+                "id": "fuse",
+                "kind": "fusion",
+                "name": "triton_split_qkv_rmsnorm_mrope",
+                "shape": "q, k, v, gate",
+                "file": "vllm_ascend/ops/triton/linearnorm/split_qkv_rmsnorm_mrope.py",
+                "symbol": "triton_split_qkv_rmsnorm_mrope",
+                "detail": "mrope_section [11, 11, 10]，partial_rotary_factor = 0.25，只旋转 64 维。一次 Triton 做完拆分、Q/K RMSNorm 和 MRoPE。点开查看未融合路径。",
+                "col": 0,
+                "row": 2,
+                "inner": {
+                  "nodes": [
+                    {
+                      "id": "qkv",
+                      "kind": "tensor",
+                      "name": "qkv",
+                      "shape": "[T, 2×q + 2×kv]",
+                      "file": "vllm_ascend/ops/triton/linearnorm/split_qkv_rmsnorm_mrope.py",
+                      "symbol": "triton_split_qkv_rmsnorm_mrope",
+                      "detail": "",
+                      "col": 1,
+                      "row": 0
+                    },
+                    {
+                      "id": "wq",
+                      "kind": "weight",
+                      "name": "q_norm",
+                      "shape": "[head_dim → head_dim]",
+                      "file": "vllm_ascend/ops/layernorm.py",
+                      "symbol": "AscendGemmaRMSNorm",
+                      "detail": "gamma 按 head_dim 256 乘。融合核读的是 1 + weight。",
+                      "col": 0,
+                      "row": 1
+                    },
+                    {
+                      "id": "qn",
+                      "kind": "op",
+                      "name": "npu_gemma_rms_norm",
+                      "shape": "[T, 24, 256]",
+                      "file": "vllm_ascend/ops/layernorm.py",
+                      "symbol": "AscendGemmaRMSNorm.forward_oot",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。residual 为空。",
+                      "col": 1,
+                      "row": 1
+                    },
+                    {
+                      "id": "wk",
+                      "kind": "weight",
+                      "name": "k_norm",
+                      "shape": "[head_dim → head_dim]",
+                      "file": "vllm_ascend/ops/layernorm.py",
+                      "symbol": "AscendGemmaRMSNorm",
+                      "detail": "",
+                      "col": 2,
+                      "row": 1
+                    },
+                    {
+                      "id": "kn",
+                      "kind": "op",
+                      "name": "npu_gemma_rms_norm",
+                      "shape": "[T, 2, 256]",
+                      "file": "vllm_ascend/ops/layernorm.py",
+                      "symbol": "AscendGemmaRMSNorm.forward_oot",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。",
+                      "col": 3,
+                      "row": 1
+                    },
+                    {
+                      "id": "qnout",
+                      "kind": "tensor",
+                      "name": "q",
+                      "shape": "[T, 24, 256]",
+                      "file": "vllm_ascend/ops/layernorm.py",
+                      "symbol": "AscendGemmaRMSNorm.forward_oot",
+                      "detail": "",
+                      "col": 1,
+                      "row": 2
+                    },
+                    {
+                      "id": "knout",
+                      "kind": "tensor",
+                      "name": "k",
+                      "shape": "[T, 2, 256]",
+                      "file": "vllm_ascend/ops/layernorm.py",
+                      "symbol": "AscendGemmaRMSNorm.forward_oot",
+                      "detail": "",
+                      "col": 3,
+                      "row": 2
+                    },
+                    {
+                      "id": "rope",
+                      "kind": "op",
+                      "name": "triton_mrope",
+                      "shape": "[T, heads, 256]",
+                      "file": "vllm_ascend/ops/rotary_embedding.py",
+                      "symbol": "AscendMRotaryEmbedding.forward_triton",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。mrope_interleaved，section [11, 11, 10]，只旋转 64 维。",
+                      "col": 1,
+                      "row": 3
+                    },
+                    {
+                      "id": "q",
+                      "kind": "tensor",
+                      "name": "q",
+                      "shape": "[T, 24, 256]",
+                      "file": "vllm_ascend/ops/rotary_embedding.py",
+                      "symbol": "AscendMRotaryEmbedding.forward_triton",
+                      "detail": "",
+                      "col": 0,
+                      "row": 4
+                    },
+                    {
+                      "id": "k",
+                      "kind": "tensor",
+                      "name": "k",
+                      "shape": "[T, 2, 256]",
+                      "file": "vllm_ascend/ops/rotary_embedding.py",
+                      "symbol": "AscendMRotaryEmbedding.forward_triton",
+                      "detail": "",
+                      "col": 2,
+                      "row": 4
+                    },
+                    {
+                      "id": "v",
+                      "kind": "tensor",
+                      "name": "v",
+                      "shape": "[T, 2, 256]",
+                      "file": "vllm_ascend/ops/triton/linearnorm/split_qkv_rmsnorm_mrope.py",
+                      "symbol": "triton_split_qkv_rmsnorm_mrope",
+                      "detail": "从 qkv 拆出来，没有自己的算子。",
+                      "col": 1,
+                      "row": 5
+                    },
+                    {
+                      "id": "gate",
+                      "kind": "tensor",
+                      "name": "gate",
+                      "shape": "[T, 24 × 256]",
+                      "file": "vllm_ascend/ops/triton/linearnorm/split_qkv_rmsnorm_mrope.py",
+                      "symbol": "triton_split_qkv_rmsnorm_mrope",
+                      "detail": "从 q 的另一半拆出来，sigmoid 在融合核外面。",
+                      "col": 3,
+                      "row": 5
+                    }
+                  ],
+                  "edges": [
+                    [
+                      "qkv",
+                      "qn"
+                    ],
+                    [
+                      "wq",
+                      "qn"
+                    ],
+                    [
+                      "qn",
+                      "qnout"
+                    ],
+                    [
+                      "qnout",
+                      "rope"
+                    ],
+                    [
+                      "rope",
+                      "q"
+                    ],
+                    [
+                      "qkv",
+                      "kn"
+                    ],
+                    [
+                      "wk",
+                      "kn"
+                    ],
+                    [
+                      "kn",
+                      "knout"
+                    ],
+                    [
+                      "knout",
+                      "rope"
+                    ],
+                    [
+                      "rope",
+                      "k"
+                    ],
+                    [
+                      "qkv",
+                      "v"
+                    ],
+                    [
+                      "qkv",
+                      "gate"
+                    ]
+                  ]
+                },
+                "profile": [
+                  "split_qkv_rmsnorm_mrope_kernel"
+                ]
+              },
+              {
+                "id": "q",
+                "kind": "tensor",
+                "name": "q",
+                "shape": "[T, 24, 256]",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQwen4ExpQSAAttention._project_qkv_gate",
+                "detail": "",
+                "col": 0,
+                "row": 3
+              },
+              {
+                "id": "k",
+                "kind": "tensor",
+                "name": "k",
+                "shape": "[T, 2, 256]",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQwen4ExpQSAAttention._project_qkv_gate",
+                "detail": "",
+                "col": 1,
+                "row": 3
+              },
+              {
+                "id": "v",
+                "kind": "tensor",
+                "name": "v",
+                "shape": "[T, 2, 256]",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQwen4ExpQSAAttention._project_qkv_gate",
+                "detail": "不进 RMSNorm，也不进 RoPE。",
+                "col": 2,
+                "row": 3
+              },
+              {
+                "id": "gate",
+                "kind": "tensor",
+                "name": "gate",
+                "shape": "[T, 24 × 256]",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQwen4ExpQSAAttention._project_qkv_gate",
+                "detail": "sigmoid 在稀疏注意力之后。",
+                "col": 3,
+                "row": 3
+              },
+              {
+                "id": "idx",
+                "kind": "fusion",
+                "name": "qsa_indexer",
+                "shape": "topk_indices, kv cache",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQSAIndexer.forward",
+                "detail": "压缩 4 个 token 为一块，LightningIndexerV2 选 512 块，再展开成最多 515 列。点开查看内部。",
+                "col": 0,
+                "row": 4,
+                "inner": {
+                  "nodes": [
+                    {
+                      "id": "h",
+                      "kind": "tensor",
+                      "name": "hidden_states",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                      "symbol": "AscendQSAIndexer.project_qk",
+                      "detail": "",
+                      "col": 1,
+                      "row": 0
+                    },
+                    {
+                      "id": "widx",
+                      "kind": "weight",
+                      "name": "index_qk_proj",
+                      "shape": "[hidden → idx_q + idx_k]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "4 个 query 头加 1 个共享 key 头，头宽 128，合起来 640。",
+                      "col": 2,
+                      "row": 0
+                    },
+                    {
+                      "id": "proj",
+                      "kind": "op",
+                      "name": "F.linear",
+                      "shape": "[T, idx_q + idx_k]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendQSAIndexer.project_qk",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。A2 样本落 QuantBatchMatmulV3。",
+                      "col": 1,
+                      "row": 1,
+                      "profile": [
+                        "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3"
+                      ]
+                    },
+                    {
+                      "id": "q",
+                      "kind": "tensor",
+                      "name": "q",
+                      "shape": "[T, idx_h, 128]",
+                      "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                      "symbol": "AscendQSAIndexer.project_qk",
+                      "detail": "",
+                      "col": 0,
+                      "row": 2
+                    },
+                    {
+                      "id": "k",
+                      "kind": "tensor",
+                      "name": "k",
+                      "shape": "[T, 1, 128]",
+                      "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                      "symbol": "AscendQSAIndexer.project_qk",
+                      "detail": "原始 key 先入 cache，压缩发生在 RMSNorm 之前。",
+                      "col": 2,
+                      "row": 2
+                    },
+                    {
+                      "id": "qn",
+                      "kind": "op",
+                      "name": "triton_qsa_rmsnorm_mrope",
+                      "shape": "[T, idx_h, 128]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/qsa.py",
+                      "symbol": "triton_qsa_rmsnorm_mrope",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。query 的 RMSNorm 和前 64 维 RoPE。核是 _qsa_rmsnorm_mrope_kernel。",
+                      "col": 0,
+                      "row": 3,
+                      "profile": [
+                        "_qsa_rmsnorm_mrope_kernel"
+                      ]
+                    },
+                    {
+                      "id": "cmp",
+                      "kind": "op",
+                      "name": "compress_qsa_groups",
+                      "shape": "[blocks, 1, 128]",
+                      "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                      "symbol": "AscendQSAIndexer._update_and_compress",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。每 4 个 token 平均成一块。核是 _compress_qsa_groups_kernel。",
+                      "col": 2,
+                      "row": 3,
+                      "profile": [
+                        "_compress_qsa_groups_kernel"
+                      ]
+                    },
+                    {
+                      "id": "kn",
+                      "kind": "op",
+                      "name": "triton_qsa_rmsnorm_mrope",
+                      "shape": "[blocks, 1, 128]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/qsa.py",
+                      "symbol": "triton_qsa_rmsnorm_mrope",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。压缩 key 再做 RMSNorm 和块起点的 RoPE。",
+                      "col": 2,
+                      "row": 4,
+                      "profile": [
+                        "_qsa_rmsnorm_mrope_kernel"
+                      ]
+                    },
+                    {
+                      "id": "raw",
+                      "kind": "cache",
+                      "name": "kv cache",
+                      "shape": "raw indexer key",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/qsa.py",
+                      "symbol": "_store_qsa_cache_rows",
+                      "detail": "未压缩的 indexer key。",
+                      "col": 1,
+                      "row": 4
+                    },
+                    {
+                      "id": "ck",
+                      "kind": "cache",
+                      "name": "kv cache",
+                      "shape": "compressed key",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/qsa.py",
+                      "symbol": "_store_qsa_cache_rows",
+                      "detail": "压缩 key。",
+                      "col": 3,
+                      "row": 4
+                    },
+                    {
+                      "id": "li",
+                      "kind": "op",
+                      "name": "lightning_indexer",
+                      "shape": "[T, 515]",
+                      "file": "vllm_ascend/models/qwen4_exp/lightning_indexer.py",
+                      "symbol": "qsa_select_paged_tokens_lightning_v2",
+                      "detail": "这一步收在外面的融合核里，未融合时单独是这个算子。torch.ops.cann_ops_transformer.lightning_indexer。同一次选择还起 LightningIndexerV2Metadata 和 _pack_qsa_group_indices_kernel。",
+                      "col": 1,
+                      "row": 5,
+                      "profile": [
+                        "LightningIndexerV2Metadata",
+                        "LightningIndexerV2",
+                        "_pack_qsa_group_indices_kernel"
+                      ]
+                    },
+                    {
+                      "id": "sel",
+                      "kind": "tensor",
+                      "name": "topk_indices",
+                      "shape": "[T, 515]",
+                      "file": "vllm_ascend/models/qwen4_exp/lightning_indexer.py",
+                      "symbol": "qsa_select_paged_tokens_lightning_v2",
+                      "detail": "",
+                      "col": 1,
+                      "row": 6
+                    }
+                  ],
+                  "edges": [
+                    [
+                      "h",
+                      "proj"
+                    ],
+                    [
+                      "widx",
+                      "proj"
+                    ],
+                    [
+                      "proj",
+                      "q"
+                    ],
+                    [
+                      "proj",
+                      "k"
+                    ],
+                    [
+                      "q",
+                      "qn"
+                    ],
+                    [
+                      "k",
+                      "cmp"
+                    ],
+                    [
+                      "k",
+                      "raw"
+                    ],
+                    [
+                      "cmp",
+                      "kn"
+                    ],
+                    [
+                      "kn",
+                      "ck"
+                    ],
+                    [
+                      "qn",
+                      "li"
+                    ],
+                    [
+                      "ck",
+                      "li"
+                    ],
+                    [
+                      "li",
+                      "sel"
+                    ]
+                  ]
+                },
+                "profile": [
+                  "LightningIndexerV2"
+                ]
+              },
+              {
+                "id": "sel",
+                "kind": "tensor",
+                "name": "topk_indices",
+                "shape": "[T, 515]",
+                "file": "vllm_ascend/models/qwen4_exp/lightning_indexer.py",
+                "symbol": "qsa_select_paged_tokens_lightning_v2",
+                "detail": "512 个块加上最多 3 个未满块的尾 token。",
+                "col": 0,
+                "row": 5
+              },
+              {
+                "id": "ck",
+                "kind": "cache",
+                "name": "kv cache",
+                "shape": "compressed key",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/qsa.py",
+                "symbol": "_store_qsa_cache_rows",
+                "detail": "压缩后的 indexer key，head 128。LightningIndexerV2 按页表读回来。",
+                "col": 1,
+                "row": 5
+              },
+              {
+                "id": "store",
+                "kind": "op",
+                "name": "store_qsa_rows",
+                "shape": "kv cache",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQSAImpl.do_kv_cache_update",
+                "detail": "主 K/V 按 slot 写入分页 cache。核是 _store_qsa_rows_kernel。",
+                "col": 0,
+                "row": 6,
+                "profile": [
+                  "_store_qsa_rows_kernel"
+                ]
+              },
+              {
+                "id": "kv",
+                "kind": "cache",
+                "name": "kv cache",
+                "shape": "k, v",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQSAImpl.do_kv_cache_update",
+                "detail": "generic_block_sparse_attention 按 block table 读回来。页大小 128。",
+                "col": 1,
+                "row": 6
+              },
+              {
+                "id": "gbsa",
+                "kind": "op",
+                "name": "generic_block_sparse_attention",
+                "shape": "[T, 24, 256]",
+                "file": "vllm_ascend/models/qwen4_exp/gbsa.py",
+                "symbol": "qsa_gbsa_attention",
+                "detail": "layout_q = TND，layout_kv = PA_BBND，softmax_scale = 256^-0.5。短序列样本里另有少量 FusedInferAttentionScore，主路径是这一核。",
+                "col": 0,
+                "row": 7,
+                "profile": [
+                  "_prepare_qsa_gbsa_rows_kernel",
+                  "GenericBlockSparseAttentionMetadata",
+                  "GenericBlockSparseAttention"
+                ]
+              },
+              {
+                "id": "ao",
+                "kind": "tensor",
+                "name": "attn_out",
+                "shape": "[T, 24 × 256]",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQSAImpl.forward",
+                "detail": "",
+                "col": 0,
+                "row": 8
+              },
+              {
+                "id": "sig",
+                "kind": "op",
+                "name": "Sigmoid",
+                "shape": "[T, 24 × 256]",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQwen4ExpQSAAttention.forward",
+                "detail": "torch.sigmoid(gate)。",
+                "col": 1,
+                "row": 8,
+                "profile": [
+                  "aclnnSigmoid_SigmoidAiCore_Sigmoid"
+                ]
+              },
+              {
+                "id": "mul",
+                "kind": "op",
+                "name": "Mul",
+                "shape": "[T, 24 × 256]",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQwen4ExpQSAAttention.forward",
+                "detail": "attn_output * gate。",
+                "col": 0,
+                "row": 9,
+                "profile": [
+                  "aclnnMul_MulAiCore_Mul"
+                ]
+              },
+              {
+                "id": "gated",
+                "kind": "tensor",
+                "name": "attn_out",
+                "shape": "[T, 24 × 256]",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQwen4ExpQSAAttention.forward",
+                "detail": "",
+                "col": 0,
+                "row": 10
+              },
+              {
+                "id": "wo",
+                "kind": "weight",
+                "name": "o_proj",
+                "shape": "[q_dim → hidden]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "q_dim = 24 × 256。A2 样本落 QuantBatchMatmulV3。",
+                "col": 1,
+                "row": 10
+              },
+              {
+                "id": "o",
+                "kind": "op",
+                "name": "F.linear",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "",
+                "col": 0,
+                "row": 11,
+                "profile": [
+                  "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3"
+                ]
+              },
+              {
+                "id": "out",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/models/qwen4_exp/qsa.py",
+                "symbol": "AscendQwen4ExpQSAAttention.forward",
+                "detail": "",
+                "col": 0,
+                "row": 12
+              }
+            ],
+            "edges": [
+              [
+                "h",
+                "qkv"
+              ],
+              [
+                "wqkv",
+                "qkv"
+              ],
+              [
+                "qkv",
+                "fuse"
+              ],
+              [
+                "fuse",
+                "q"
+              ],
+              [
+                "fuse",
+                "k"
+              ],
+              [
+                "fuse",
+                "v"
+              ],
+              [
+                "fuse",
+                "gate"
+              ],
+              [
+                "h",
+                "idx"
+              ],
+              [
+                "idx",
+                "sel"
+              ],
+              [
+                "idx",
+                "ck"
+              ],
+              [
+                "k",
+                "store"
+              ],
+              [
+                "v",
+                "store"
+              ],
+              [
+                "store",
+                "kv"
+              ],
+              [
+                "q",
+                "gbsa"
+              ],
+              [
+                "kv",
+                "gbsa"
+              ],
+              [
+                "sel",
+                "gbsa"
+              ],
+              [
+                "gbsa",
+                "ao"
+              ],
+              [
+                "gate",
+                "sig"
+              ],
+              [
+                "sig",
+                "mul"
+              ],
+              [
+                "ao",
+                "mul"
+              ],
+              [
+                "mul",
+                "gated"
+              ],
+              [
+                "gated",
+                "o"
+              ],
+              [
+                "wo",
+                "o"
+              ],
+              [
+                "o",
+                "out"
+              ]
+            ]
+          },
+          "hc": {
+            "label": "HC",
+            "title": "HyperConnection",
+            "summary": "四路 residual。combine_and_mix 先写回上一块，再做低秩门控，平均成单流。",
+            "nodes": [
+              {
+                "id": "h",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hc × hidden]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.combine_and_mix",
+                "detail": "层间传递的四路 residual。",
+                "col": 0,
+                "row": 0
+              },
+              {
+                "id": "y",
+                "kind": "tensor",
+                "name": "block_output",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.combine_and_mix",
+                "detail": "上一块还没写回的输出。",
+                "col": 1,
+                "row": 0
+              },
+              {
+                "id": "inj",
+                "kind": "tensor",
+                "name": "injection",
+                "shape": "[T, hc]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.combine_and_mix",
+                "detail": "上一块交出来的注入系数。",
+                "col": 2,
+                "row": 0
+              },
+              {
+                "id": "comb",
+                "kind": "op",
+                "name": "hc_combine",
+                "shape": "[T, hc × hidden]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "hc_combine",
+                "detail": "L2 在加 PLE 之前先把上一块 MoE 写回。核是 _hc_combine_kernel。其它层这一步收进 combine_and_mix。",
+                "col": 1,
+                "row": 1,
+                "profile": [
+                  "_hc_combine_kernel"
+                ]
+              },
+              {
+                "id": "cmix",
+                "kind": "fusion",
+                "name": "combine_and_mix",
+                "shape": "block_input, injection",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.combine_and_mix",
+                "detail": "先 combine 再 mix。A2 样本是 _hc_combine_norm、MatMulV2、_hc_silu、MatMulV2、_hc_gate_mix，没有合成一个 text_gated_residual。点开查看内部。",
+                "col": 1,
+                "row": 2,
+                "inner": {
+                  "nodes": [
+                    {
+                      "id": "h",
+                      "kind": "tensor",
+                      "name": "hidden_states",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "四路 residual，hc_count × hidden = 10240。",
+                      "col": 0,
+                      "row": 0
+                    },
+                    {
+                      "id": "y",
+                      "kind": "tensor",
+                      "name": "block_output",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "上一块还没写回的输出。",
+                      "col": 1,
+                      "row": 0
+                    },
+                    {
+                      "id": "inj",
+                      "kind": "tensor",
+                      "name": "injection",
+                      "shape": "[T, hc]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "上一块 mix 交出来的 4 个注入系数。",
+                      "col": 2,
+                      "row": 0
+                    },
+                    {
+                      "id": "wn",
+                      "kind": "weight",
+                      "name": "hc_norm",
+                      "shape": "[hc × hidden → hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GroupedGemmaRMSNorm",
+                      "detail": "每路单独做 Gemma RMSNorm，gamma 仍是 10240。调用时乘 1 + weight。",
+                      "col": 3,
+                      "row": 0
+                    },
+                    {
+                      "id": "norm",
+                      "kind": "op",
+                      "name": "hc_combine_norm",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "按 injection 把 block_output 加进四路，再做分组 Gemma RMSNorm。核是 _hc_combine_norm_kernel。",
+                      "col": 1,
+                      "row": 1,
+                      "profile": [
+                        "_hc_combine_norm_kernel"
+                      ]
+                    },
+                    {
+                      "id": "xn",
+                      "kind": "tensor",
+                      "name": "xn",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "",
+                      "col": 0,
+                      "row": 2
+                    },
+                    {
+                      "id": "wd",
+                      "kind": "weight",
+                      "name": "down + inject",
+                      "shape": "[hc × hidden → lowrank + hc]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "lowrank 320 再加 4 维注入。A2 上这份权重保持 ND。",
+                      "col": 2,
+                      "row": 2
+                    },
+                    {
+                      "id": "down",
+                      "kind": "op",
+                      "name": "F.linear",
+                      "shape": "[T, lowrank + hc]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "A2 样本落 MatMulV2。前 320 维进 silu，后 4 维是下一次的 injection。",
+                      "col": 1,
+                      "row": 3,
+                      "profile": [
+                        "aclnnMatmul_MatMulCommon_MatMulV2"
+                      ]
+                    },
+                    {
+                      "id": "low",
+                      "kind": "tensor",
+                      "name": "lowrank",
+                      "shape": "[T, lowrank]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "",
+                      "col": 0,
+                      "row": 4
+                    },
+                    {
+                      "id": "inj2",
+                      "kind": "tensor",
+                      "name": "injection",
+                      "shape": "[T, hc]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "切出来留给下一次 combine。",
+                      "col": 2,
+                      "row": 4
+                    },
+                    {
+                      "id": "silu",
+                      "kind": "op",
+                      "name": "hc_silu",
+                      "shape": "[T, lowrank]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "silu(lowrank / hc_count)。核是 _hc_silu_kernel。",
+                      "col": 0,
+                      "row": 5,
+                      "profile": [
+                        "_hc_silu_kernel"
+                      ]
+                    },
+                    {
+                      "id": "t",
+                      "kind": "tensor",
+                      "name": "lowrank",
+                      "shape": "[T, lowrank]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "",
+                      "col": 0,
+                      "row": 6
+                    },
+                    {
+                      "id": "wu",
+                      "kind": "weight",
+                      "name": "up",
+                      "shape": "[lowrank → hc × hidden]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "320 → 10240。",
+                      "col": 2,
+                      "row": 6
+                    },
+                    {
+                      "id": "up",
+                      "kind": "op",
+                      "name": "F.linear",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "A2 样本落 MatMulV2。",
+                      "col": 1,
+                      "row": 7,
+                      "profile": [
+                        "aclnnMatmul_MatMulCommon_MatMulV2"
+                      ]
+                    },
+                    {
+                      "id": "gate",
+                      "kind": "tensor",
+                      "name": "gate",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "",
+                      "col": 1,
+                      "row": 8
+                    },
+                    {
+                      "id": "gmix",
+                      "kind": "op",
+                      "name": "hc_gate_mix",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "sigmoid 门按路乘上 xn，再对 4 路取平均。核是 _hc_gate_mix_kernel。",
+                      "col": 1,
+                      "row": 9,
+                      "profile": [
+                        "_hc_gate_mix_kernel"
+                      ]
+                    },
+                    {
+                      "id": "x",
+                      "kind": "tensor",
+                      "name": "block_input",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "进注意力或 MoE 的单流 hidden。",
+                      "col": 1,
+                      "row": 10
+                    }
+                  ],
+                  "edges": [
+                    [
+                      "h",
+                      "norm"
+                    ],
+                    [
+                      "y",
+                      "norm"
+                    ],
+                    [
+                      "inj",
+                      "norm"
+                    ],
+                    [
+                      "wn",
+                      "norm"
+                    ],
+                    [
+                      "norm",
+                      "xn"
+                    ],
+                    [
+                      "xn",
+                      "down"
+                    ],
+                    [
+                      "wd",
+                      "down"
+                    ],
+                    [
+                      "down",
+                      "low"
+                    ],
+                    [
+                      "down",
+                      "inj2"
+                    ],
+                    [
+                      "low",
+                      "silu"
+                    ],
+                    [
+                      "silu",
+                      "t"
+                    ],
+                    [
+                      "t",
+                      "up"
+                    ],
+                    [
+                      "wu",
+                      "up"
+                    ],
+                    [
+                      "up",
+                      "gate"
+                    ],
+                    [
+                      "xn",
+                      "gmix"
+                    ],
+                    [
+                      "gate",
+                      "gmix"
+                    ],
+                    [
+                      "gmix",
+                      "x"
+                    ]
+                  ]
+                },
+                "profile": [
+                  "_hc_combine_norm_kernel"
+                ]
+              },
+              {
+                "id": "mix",
+                "kind": "fusion",
+                "name": "mix",
+                "shape": "block_input, injection",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.mix",
+                "detail": "没有待写回的块。L1 注意力前，以及 L2 在单独 combine 和 PLE 之后，走这条。点开查看内部。",
+                "col": 1,
+                "row": 3,
+                "inner": {
+                  "nodes": [
+                    {
+                      "id": "h",
+                      "kind": "tensor",
+                      "name": "hidden_states",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.mix",
+                      "detail": "四路 residual，hc_count × hidden = 10240。",
+                      "col": 0,
+                      "row": 0
+                    },
+                    {
+                      "id": "wn",
+                      "kind": "weight",
+                      "name": "hc_norm",
+                      "shape": "[hc × hidden → hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GroupedGemmaRMSNorm",
+                      "detail": "每路单独做 Gemma RMSNorm，gamma 仍是 10240。调用时乘 1 + weight。",
+                      "col": 3,
+                      "row": 0
+                    },
+                    {
+                      "id": "norm",
+                      "kind": "op",
+                      "name": "grouped_gemma_rmsnorm",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.mix",
+                      "detail": "没有待写回的块时只做分组 RMSNorm。核是 _grouped_gemma_rmsnorm_kernel。",
+                      "col": 1,
+                      "row": 1,
+                      "profile": [
+                        "_grouped_gemma_rmsnorm_kernel"
+                      ]
+                    },
+                    {
+                      "id": "xn",
+                      "kind": "tensor",
+                      "name": "xn",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.mix",
+                      "detail": "",
+                      "col": 0,
+                      "row": 2
+                    },
+                    {
+                      "id": "wd",
+                      "kind": "weight",
+                      "name": "down + inject",
+                      "shape": "[hc × hidden → lowrank + hc]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "lowrank 320 再加 4 维注入。A2 上这份权重保持 ND。",
+                      "col": 2,
+                      "row": 2
+                    },
+                    {
+                      "id": "down",
+                      "kind": "op",
+                      "name": "F.linear",
+                      "shape": "[T, lowrank + hc]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "A2 样本落 MatMulV2。前 320 维进 silu，后 4 维是下一次的 injection。",
+                      "col": 1,
+                      "row": 3,
+                      "profile": [
+                        "aclnnMatmul_MatMulCommon_MatMulV2"
+                      ]
+                    },
+                    {
+                      "id": "low",
+                      "kind": "tensor",
+                      "name": "lowrank",
+                      "shape": "[T, lowrank]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.mix",
+                      "detail": "",
+                      "col": 0,
+                      "row": 4
+                    },
+                    {
+                      "id": "inj2",
+                      "kind": "tensor",
+                      "name": "injection",
+                      "shape": "[T, hc]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.mix",
+                      "detail": "切出来留给下一次 combine。",
+                      "col": 2,
+                      "row": 4
+                    },
+                    {
+                      "id": "silu",
+                      "kind": "op",
+                      "name": "hc_silu",
+                      "shape": "[T, lowrank]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.mix",
+                      "detail": "silu(lowrank / hc_count)。核是 _hc_silu_kernel。",
+                      "col": 0,
+                      "row": 5,
+                      "profile": [
+                        "_hc_silu_kernel"
+                      ]
+                    },
+                    {
+                      "id": "t",
+                      "kind": "tensor",
+                      "name": "lowrank",
+                      "shape": "[T, lowrank]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.mix",
+                      "detail": "",
+                      "col": 0,
+                      "row": 6
+                    },
+                    {
+                      "id": "wu",
+                      "kind": "weight",
+                      "name": "up",
+                      "shape": "[lowrank → hc × hidden]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "320 → 10240。",
+                      "col": 2,
+                      "row": 6
+                    },
+                    {
+                      "id": "up",
+                      "kind": "op",
+                      "name": "F.linear",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "A2 样本落 MatMulV2。",
+                      "col": 1,
+                      "row": 7,
+                      "profile": [
+                        "aclnnMatmul_MatMulCommon_MatMulV2"
+                      ]
+                    },
+                    {
+                      "id": "gate",
+                      "kind": "tensor",
+                      "name": "gate",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.mix",
+                      "detail": "",
+                      "col": 1,
+                      "row": 8
+                    },
+                    {
+                      "id": "gmix",
+                      "kind": "op",
+                      "name": "hc_gate_mix",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.mix",
+                      "detail": "sigmoid 门按路乘上 xn，再对 4 路取平均。核是 _hc_gate_mix_kernel。",
+                      "col": 1,
+                      "row": 9,
+                      "profile": [
+                        "_hc_gate_mix_kernel"
+                      ]
+                    },
+                    {
+                      "id": "x",
+                      "kind": "tensor",
+                      "name": "block_input",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.mix",
+                      "detail": "进注意力或 MoE 的单流 hidden。",
+                      "col": 1,
+                      "row": 10
+                    }
+                  ],
+                  "edges": [
+                    [
+                      "h",
+                      "norm"
+                    ],
+                    [
+                      "wn",
+                      "norm"
+                    ],
+                    [
+                      "norm",
+                      "xn"
+                    ],
+                    [
+                      "xn",
+                      "down"
+                    ],
+                    [
+                      "wd",
+                      "down"
+                    ],
+                    [
+                      "down",
+                      "low"
+                    ],
+                    [
+                      "down",
+                      "inj2"
+                    ],
+                    [
+                      "low",
+                      "silu"
+                    ],
+                    [
+                      "silu",
+                      "t"
+                    ],
+                    [
+                      "t",
+                      "up"
+                    ],
+                    [
+                      "wu",
+                      "up"
+                    ],
+                    [
+                      "up",
+                      "gate"
+                    ],
+                    [
+                      "xn",
+                      "gmix"
+                    ],
+                    [
+                      "gate",
+                      "gmix"
+                    ],
+                    [
+                      "gmix",
+                      "x"
+                    ]
+                  ]
+                },
+                "profile": [
+                  "_grouped_gemma_rmsnorm_kernel"
+                ]
+              },
+              {
+                "id": "x",
+                "kind": "tensor",
+                "name": "block_input",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "hc_gate_mix",
+                "detail": "四路平均之后的单流，送进 GDN、QSA 或 MoE。",
+                "col": 0,
+                "row": 4
+              },
+              {
+                "id": "r",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hc × hidden]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.combine_and_mix",
+                "detail": "写回之后的四路 residual。本层 MoE 还没加进去。",
+                "col": 1,
+                "row": 4
+              },
+              {
+                "id": "inj2",
+                "kind": "tensor",
+                "name": "injection",
+                "shape": "[T, hc]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.combine_and_mix",
+                "detail": "这一次切出来的注入，留给下一次 combine。",
+                "col": 2,
+                "row": 4
+              }
+            ],
+            "edges": [
+              [
+                "h",
+                "comb"
+              ],
+              [
+                "y",
+                "comb"
+              ],
+              [
+                "inj",
+                "comb"
+              ],
+              [
+                "h",
+                "cmix"
+              ],
+              [
+                "y",
+                "cmix"
+              ],
+              [
+                "inj",
+                "cmix"
+              ],
+              [
+                "h",
+                "mix"
+              ],
+              [
+                "cmix",
+                "x"
+              ],
+              [
+                "cmix",
+                "r"
+              ],
+              [
+                "cmix",
+                "inj2"
+              ],
+              [
+                "mix",
+                "x"
+              ],
+              [
+                "mix",
+                "r"
+              ],
+              [
+                "mix",
+                "inj2"
+              ]
+            ]
+          },
+          "ple": {
+            "label": "PLE",
+            "title": "N-gram Embedding",
+            "summary": "只在 L2。hash 出 16 个头，查 n-gram 表后加回四路 residual。",
+            "nodes": [
+              {
+                "id": "h",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hc × hidden]",
+                "file": "vllm_ascend/models/qwen4_exp/ple.py",
+                "symbol": "Qwen4ExpPLELayer.forward",
+                "detail": "L2 在 mix 之前的四路 residual。",
+                "col": 0,
+                "row": 0
+              },
+              {
+                "id": "ple",
+                "kind": "fusion",
+                "name": "ple",
+                "shape": "[T, hc × hidden]",
+                "file": "vllm_ascend/models/qwen4_exp/ple.py",
+                "symbol": "Qwen4ExpPLELayer.forward",
+                "detail": "n-gram 表查出 2560 维，再经 key/value 和空洞卷积加回四路。点开查看内部。",
+                "col": 0,
+                "row": 1,
+                "inner": {
+                  "nodes": [
+                    {
+                      "id": "h",
+                      "kind": "tensor",
+                      "name": "hidden_states",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/models/qwen4_exp/ple.py",
+                      "symbol": "Qwen4ExpPLELayer.forward",
+                      "detail": "四路 residual，做 query。",
+                      "col": 2,
+                      "row": 0
+                    },
+                    {
+                      "id": "ids",
+                      "kind": "op",
+                      "name": "ple_ngram_ids",
+                      "shape": "[T, 16]",
+                      "file": "vllm_ascend/models/qwen4_exp/ple.py",
+                      "symbol": "Qwen4ExpPLELayer.forward",
+                      "detail": "bigram / trigram 的 16 个 hash 头。核是 _ple_ngram_ids_kernel。",
+                      "col": 0,
+                      "row": 0,
+                      "profile": [
+                        "_ple_ngram_ids_kernel"
+                      ]
+                    },
+                    {
+                      "id": "look",
+                      "kind": "op",
+                      "name": "lookup",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/models/qwen4_exp/ple.py",
+                      "symbol": "Qwen4ExpPLELayer.forward",
+                      "detail": "FP8 n-gram 表，20M 量级词表按分片查。核是 _lookup。",
+                      "col": 0,
+                      "row": 1,
+                      "profile": [
+                        "_lookup"
+                      ]
+                    },
+                    {
+                      "id": "e",
+                      "kind": "tensor",
+                      "name": "ngram",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/models/qwen4_exp/ple.py",
+                      "symbol": "Qwen4ExpPLELayer.forward",
+                      "detail": "16 头 × 160，拼成 2560。",
+                      "col": 0,
+                      "row": 2
+                    },
+                    {
+                      "id": "wk",
+                      "kind": "weight",
+                      "name": "key",
+                      "shape": "[hidden → hc × hidden]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "",
+                      "col": 1,
+                      "row": 3
+                    },
+                    {
+                      "id": "kp",
+                      "kind": "op",
+                      "name": "F.linear",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "",
+                      "col": 0,
+                      "row": 3,
+                      "profile": [
+                        "aclnnMatmul_MatMulCommon_MatMulV2"
+                      ]
+                    },
+                    {
+                      "id": "kn",
+                      "kind": "op",
+                      "name": "grouped_gemma_rmsnorm",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "grouped_gemma_rmsnorm",
+                      "detail": "key 侧分组 RMSNorm。核是 _grouped_gemma_rmsnorm_kernel。",
+                      "col": 0,
+                      "row": 4,
+                      "profile": [
+                        "_grouped_gemma_rmsnorm_kernel"
+                      ]
+                    },
+                    {
+                      "id": "wv",
+                      "kind": "weight",
+                      "name": "value",
+                      "shape": "[hidden → hidden]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "",
+                      "col": 1,
+                      "row": 5
+                    },
+                    {
+                      "id": "vp",
+                      "kind": "op",
+                      "name": "F.linear",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "",
+                      "col": 0,
+                      "row": 5,
+                      "profile": [
+                        "aclnnMatmul_MatMulCommon_MatMulV2"
+                      ]
+                    },
+                    {
+                      "id": "qn",
+                      "kind": "op",
+                      "name": "grouped_gemma_rmsnorm",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "grouped_gemma_rmsnorm",
+                      "detail": "四路 residual 做 query。",
+                      "col": 2,
+                      "row": 4,
+                      "profile": [
+                        "_grouped_gemma_rmsnorm_kernel"
+                      ]
+                    },
+                    {
+                      "id": "gate",
+                      "kind": "op",
+                      "name": "ple_gate",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/models/qwen4_exp/ple.py",
+                      "symbol": "Qwen4ExpPLELayer.forward",
+                      "detail": "按头点积再过门。核是 _ple_gate_kernel。",
+                      "col": 1,
+                      "row": 6,
+                      "profile": [
+                        "_ple_gate_kernel"
+                      ]
+                    },
+                    {
+                      "id": "conv",
+                      "kind": "op",
+                      "name": "ple_conv",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/models/qwen4_exp/ple.py",
+                      "symbol": "Qwen4ExpPLELayer.forward",
+                      "detail": "空洞 3、宽 4 的 depthwise conv 再 silu。decode 核是 _ple_conv_spec_kernel，prefill 是 _ple_conv_kernel。",
+                      "col": 1,
+                      "row": 7,
+                      "profile": [
+                        "_ple_conv_spec_kernel",
+                        "_ple_conv_kernel"
+                      ]
+                    },
+                    {
+                      "id": "r",
+                      "kind": "tensor",
+                      "name": "hidden_states",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/models/qwen4_exp/ple.py",
+                      "symbol": "Qwen4ExpPLELayer.forward",
+                      "detail": "u + conv 加回四路 residual。",
+                      "col": 1,
+                      "row": 8
+                    }
+                  ],
+                  "edges": [
+                    [
+                      "h",
+                      "qn"
+                    ],
+                    [
+                      "ids",
+                      "look"
+                    ],
+                    [
+                      "look",
+                      "e"
+                    ],
+                    [
+                      "e",
+                      "kp"
+                    ],
+                    [
+                      "wk",
+                      "kp"
+                    ],
+                    [
+                      "kp",
+                      "kn"
+                    ],
+                    [
+                      "e",
+                      "vp"
+                    ],
+                    [
+                      "wv",
+                      "vp"
+                    ],
+                    [
+                      "kn",
+                      "gate"
+                    ],
+                    [
+                      "qn",
+                      "gate"
+                    ],
+                    [
+                      "vp",
+                      "gate"
+                    ],
+                    [
+                      "gate",
+                      "conv"
+                    ],
+                    [
+                      "conv",
+                      "r"
+                    ]
+                  ]
+                },
+                "profile": [
+                  "_ple_ngram_ids_kernel"
+                ]
+              },
+              {
+                "id": "r",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hc × hidden]",
+                "file": "vllm_ascend/models/qwen4_exp/ple.py",
+                "symbol": "Qwen4ExpPLELayer.forward",
+                "detail": "加过 PLE 的四路 residual，接着做 mix。",
+                "col": 0,
+                "row": 2
+              }
+            ],
+            "edges": [
+              [
+                "h",
+                "ple"
+              ],
+              [
+                "ple",
+                "r"
+              ]
+            ]
+          },
+          "moe": {
+            "label": "MoE",
+            "title": "Softmax TopK + Shared Expert",
+            "summary": "512 选 10，再加一个中间维 640 的 shared expert。routed 的 SwiGLU 收在 GroupedMatmulSwigluQuant 里。",
+            "nodes": [
+              {
+                "id": "h",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/fused_moe/fused_moe.py",
+                "symbol": "AscendMoERunner._apply_router_linear",
+                "detail": "512 个专家，每 token 10 个。hidden = 2560，moe_intermediate_size = 640。",
+                "col": 0,
+                "row": 0
+              },
+              {
+                "id": "wg",
+                "kind": "weight",
+                "name": "gate.weight",
+                "shape": "[hidden → experts]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "ReplicatedLinear，512 列。A2 样本落 MatMulV3。",
+                "col": 1,
+                "row": 0
+              },
+              {
+                "id": "gate",
+                "kind": "op",
+                "name": "F.linear",
+                "shape": "[T, 512]",
+                "file": "vllm_ascend/ops/fused_moe/fused_moe.py",
+                "symbol": "AscendMoERunner._apply_router_linear",
+                "detail": "",
+                "col": 0,
+                "row": 1,
+                "profile": [
+                  "aclnnMm_MatMulV3Common_MatMulV3"
+                ]
+              },
+              {
+                "id": "logits",
+                "kind": "tensor",
+                "name": "router_logits",
+                "shape": "[T, 512]",
+                "file": "vllm_ascend/ops/fused_moe/fused_moe.py",
+                "symbol": "AscendMoERunner._apply_router_linear",
+                "detail": "",
+                "col": 0,
+                "row": 2
+              },
+              {
+                "id": "topk",
+                "kind": "op",
+                "name": "moe_gating_top_k",
+                "shape": "topk_ids, topk_weights",
+                "file": "vllm_ascend/device/device_op.py",
+                "symbol": "DeviceOperator.moe_gating_top_k",
+                "detail": "softmax 后 renormalize，k = 10。核是 MoeGatingTopK。",
+                "col": 0,
+                "row": 3,
+                "profile": [
+                  "MoeGatingTopK"
+                ]
+              },
+              {
+                "id": "ids",
+                "kind": "tensor",
+                "name": "topk_ids",
+                "shape": "[T, 10]",
+                "file": "vllm_ascend/ops/fused_moe/router/fused_topk_router.py",
+                "symbol": "AscendFusedTopKRouter._compute_routing",
+                "detail": "",
+                "col": 0,
+                "row": 4
+              },
+              {
+                "id": "wts",
+                "kind": "tensor",
+                "name": "topk_weights",
+                "shape": "[T, 10]",
+                "file": "vllm_ascend/ops/fused_moe/router/fused_topk_router.py",
+                "symbol": "AscendFusedTopKRouter._compute_routing",
+                "detail": "",
+                "col": 1,
+                "row": 4
+              },
+              {
+                "id": "w1",
+                "kind": "weight",
+                "name": "expert w13",
+                "shape": "[hidden → 2 × inter]",
+                "file": "vllm_ascend/ops/fused_moe/routed_experts.py",
+                "symbol": "AscendUnquantizedFusedMoEMethod.apply_gmm1",
+                "detail": "w13_weight。inter = 640。",
+                "col": 1,
+                "row": 5
+              },
+              {
+                "id": "gmm1",
+                "kind": "op",
+                "name": "npu_grouped_matmul",
+                "shape": "[n, inter]",
+                "file": "vllm_ascend/ops/fused_moe/routed_experts.py",
+                "symbol": "AscendUnquantizedFusedMoEMethod.apply_gmm1",
+                "detail": "A2 样本把 routed 的 SwiGLU 收进 GroupedMatmulSwigluQuant，交出来直接是 inter 宽。MoeInitRoutingV3 不画。",
+                "col": 0,
+                "row": 5,
+                "profile": [
+                  "aclnnGroupedMatmulSwigluQuantWeightNZ_GroupedMatmulSwigluQuant_GroupedMatmulSwigluQuant"
+                ]
+              },
+              {
+                "id": "act",
+                "kind": "tensor",
+                "name": "expert_act",
+                "shape": "[n, inter]",
+                "file": "vllm_ascend/ops/fused_moe/moe_mlp.py",
+                "symbol": "_unified_apply_activation",
+                "detail": "",
+                "col": 0,
+                "row": 6
+              },
+              {
+                "id": "w2",
+                "kind": "weight",
+                "name": "expert w2",
+                "shape": "[inter → hidden]",
+                "file": "vllm_ascend/ops/fused_moe/routed_experts.py",
+                "symbol": "AscendUnquantizedFusedMoEMethod.apply_gmm2",
+                "detail": "",
+                "col": 1,
+                "row": 7
+              },
+              {
+                "id": "gmm2",
+                "kind": "op",
+                "name": "npu_grouped_matmul",
+                "shape": "[n, hidden]",
+                "file": "vllm_ascend/ops/fused_moe/routed_experts.py",
+                "symbol": "AscendUnquantizedFusedMoEMethod.apply_gmm2",
+                "detail": "核是 GroupedMatmul。",
+                "col": 0,
+                "row": 7,
+                "profile": [
+                  "aclnnGroupedMatmulWeightNz_GroupedMatmul_GroupedMatmul"
+                ]
+              },
+              {
+                "id": "unp",
+                "kind": "op",
+                "name": "moe_token_unpermute",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/fused_moe/routed_experts.py",
+                "symbol": "AscendUnquantizedFusedMoEMethod.apply_gmm2",
+                "detail": "按 topk 把专家输出收回 token。核是 MoeTokenUnpermute。",
+                "col": 0,
+                "row": 8,
+                "profile": [
+                  "MoeTokenUnpermute"
+                ]
+              },
+              {
+                "id": "routed",
+                "kind": "tensor",
+                "name": "routed",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/fused_moe/routed_experts.py",
+                "symbol": "AscendUnquantizedFusedMoEMethod.apply_gmm2",
+                "detail": "",
+                "col": 0,
+                "row": 9
+              },
+              {
+                "id": "sh",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/fused_moe/shared_experts.py",
+                "symbol": "AscendSharedExperts.part1",
+                "detail": "同一个单流 hidden，送进 shared expert。",
+                "col": 2,
+                "row": 0
+              },
+              {
+                "id": "wgu",
+                "kind": "weight",
+                "name": "shared gate_up",
+                "shape": "[hidden → 2 × inter]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "shared_expert_intermediate_size = 640。",
+                "col": 3,
+                "row": 1
+              },
+              {
+                "id": "gu",
+                "kind": "op",
+                "name": "F.linear",
+                "shape": "[T, 2 × inter]",
+                "file": "vllm_ascend/ops/fused_moe/shared_experts.py",
+                "symbol": "AscendSharedExperts.part1",
+                "detail": "A2 样本落 MatMulV2。",
+                "col": 2,
+                "row": 1,
+                "profile": [
+                  "aclnnMatmul_MatMulCommon_MatMulV2"
+                ]
+              },
+              {
+                "id": "sswiglu",
+                "kind": "op",
+                "name": "npu_swiglu",
+                "shape": "[T, inter]",
+                "file": "vllm_ascend/ops/activation.py",
+                "symbol": "AscendSiluAndMul.forward_oot",
+                "detail": "shared expert 的 SwiGlu 是单独一核。routed 的激活已经收进 gmm1。",
+                "col": 2,
+                "row": 2,
+                "profile": [
+                  "SwiGlu"
+                ]
+              },
+              {
+                "id": "smid",
+                "kind": "tensor",
+                "name": "shared_act",
+                "shape": "[T, inter]",
+                "file": "vllm_ascend/ops/fused_moe/shared_experts.py",
+                "symbol": "AscendSharedExperts.apply_activation",
+                "detail": "",
+                "col": 2,
+                "row": 3
+              },
+              {
+                "id": "wd",
+                "kind": "weight",
+                "name": "shared down",
+                "shape": "[inter → hidden]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "",
+                "col": 3,
+                "row": 4
+              },
+              {
+                "id": "down",
+                "kind": "op",
+                "name": "F.linear",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/fused_moe/shared_experts.py",
+                "symbol": "AscendSharedExperts.part2",
+                "detail": "",
+                "col": 2,
+                "row": 4,
+                "profile": [
+                  "aclnnMatmul_MatMulCommon_MatMulV2"
+                ]
+              },
+              {
+                "id": "swg",
+                "kind": "weight",
+                "name": "shared_expert_gate",
+                "shape": "[hidden → 1]",
+                "file": "vllm_ascend/ops/linear.py",
+                "symbol": "AscendUnquantizedLinearMethod.apply",
+                "detail": "标量门。",
+                "col": 3,
+                "row": 5
+              },
+              {
+                "id": "gs",
+                "kind": "op",
+                "name": "F.linear",
+                "shape": "[T, 1]",
+                "file": "vllm_ascend/ops/fused_moe/shared_experts.py",
+                "symbol": "AscendSharedExperts.part2",
+                "detail": "",
+                "col": 2,
+                "row": 5,
+                "profile": [
+                  "aclnnMatmul_MatMulCommon_MatMulV2"
+                ]
+              },
+              {
+                "id": "ssig",
+                "kind": "op",
+                "name": "Sigmoid",
+                "shape": "[T, 1]",
+                "file": "vllm_ascend/ops/fused_moe/shared_experts.py",
+                "symbol": "AscendSharedExperts.part2",
+                "detail": "F.sigmoid(gate_out)。",
+                "col": 2,
+                "row": 6,
+                "profile": [
+                  "aclnnSigmoid_SigmoidAiCore_Sigmoid"
+                ]
+              },
+              {
+                "id": "smul",
+                "kind": "op",
+                "name": "Mul",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/fused_moe/shared_experts.py",
+                "symbol": "AscendSharedExperts.part2",
+                "detail": "sigmoid 门乘 shared down 的输出。",
+                "col": 2,
+                "row": 7,
+                "profile": [
+                  "aclnnMul_MulAiCore_Mul"
+                ]
+              },
+              {
+                "id": "shared",
+                "kind": "tensor",
+                "name": "shared",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/fused_moe/shared_experts.py",
+                "symbol": "AscendSharedExperts.part2",
+                "detail": "",
+                "col": 2,
+                "row": 8
+              },
+              {
+                "id": "add",
+                "kind": "op",
+                "name": "_foreach_add",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/fused_moe/fused_moe.py",
+                "symbol": "AscendMoERunner.forward",
+                "detail": "torch._foreach_add，把 shared 加到 routed 上。",
+                "col": 0,
+                "row": 10,
+                "profile": [
+                  "aclnnForeachAddListV2_ForeachAddListV2_ForeachAddList"
+                ]
+              },
+              {
+                "id": "out",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/fused_moe/fused_moe.py",
+                "symbol": "AscendMoERunner.forward",
+                "detail": "这一层 MoE 的输出。还没写回四路 residual，下一次 HyperConnection 才 combine。",
+                "col": 0,
+                "row": 11
+              },
+              {
+                "id": "res",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hc × hidden]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.combine_and_mix",
+                "detail": "注意力已经写回的四路 residual。本层 MoE 还没加进去。",
+                "col": 1,
+                "row": 11
+              }
+            ],
+            "edges": [
+              [
+                "h",
+                "gate"
+              ],
+              [
+                "wg",
+                "gate"
+              ],
+              [
+                "gate",
+                "logits"
+              ],
+              [
+                "logits",
+                "topk"
+              ],
+              [
+                "topk",
+                "ids"
+              ],
+              [
+                "topk",
+                "wts"
+              ],
+              [
+                "h",
+                "gmm1"
+              ],
+              [
+                "ids",
+                "gmm1"
+              ],
+              [
+                "w1",
+                "gmm1"
+              ],
+              [
+                "gmm1",
+                "act"
+              ],
+              [
+                "act",
+                "gmm2"
+              ],
+              [
+                "w2",
+                "gmm2"
+              ],
+              [
+                "gmm2",
+                "unp"
+              ],
+              [
+                "unp",
+                "routed"
+              ],
+              [
+                "sh",
+                "gu"
+              ],
+              [
+                "wgu",
+                "gu"
+              ],
+              [
+                "gu",
+                "sswiglu"
+              ],
+              [
+                "sswiglu",
+                "smid"
+              ],
+              [
+                "smid",
+                "down"
+              ],
+              [
+                "wd",
+                "down"
+              ],
+              [
+                "sh",
+                "gs"
+              ],
+              [
+                "swg",
+                "gs"
+              ],
+              [
+                "gs",
+                "ssig"
+              ],
+              [
+                "ssig",
+                "smul"
+              ],
+              [
+                "down",
+                "smul"
+              ],
+              [
+                "smul",
+                "shared"
+              ],
+              [
+                "routed",
+                "add"
+              ],
+              [
+                "shared",
+                "add"
+              ],
+              [
+                "add",
+                "out"
+              ]
+            ]
+          },
+          "embed": {
+            "label": "Embedding",
+            "title": "Embedding",
+            "summary": "词表 248320。查表之后复制到 4 路，作为第 1 层的 residual。",
+            "nodes": [
+              {
+                "id": "idx",
+                "kind": "op",
+                "name": "Index",
+                "shape": "[T]",
+                "file": "vllm_ascend/worker/model_runner_v1.py",
+                "symbol": "torch.index_select",
+                "detail": "前处理。从 batch 的 token 表里取出本步 id。",
+                "col": 0,
+                "row": 0,
+                "profile": [
+                  "aclnnIndex_IndexAiCore_Index"
+                ]
+              },
+              {
+                "id": "ids",
+                "kind": "tensor",
+                "name": "input_ids",
+                "shape": "[T]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "AscendVocabParallelEmbedding.forward",
+                "detail": "",
+                "col": 0,
+                "row": 1
+              },
+              {
+                "id": "ge",
+                "kind": "op",
+                "name": "GreaterEqual",
+                "shape": "[T]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "AscendVocabParallelEmbedding._mask_input_for_vocab_range",
+                "detail": "词表切分时的范围掩码。单卡整表不做这一步。",
+                "col": 0,
+                "row": 2,
+                "profile": [
+                  "GreaterEqual"
+                ]
+              },
+              {
+                "id": "lt",
+                "kind": "op",
+                "name": "Less",
+                "shape": "[T]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "AscendVocabParallelEmbedding._mask_input_for_vocab_range",
+                "detail": "",
+                "col": 0,
+                "row": 3,
+                "profile": [
+                  "Less"
+                ]
+              },
+              {
+                "id": "land",
+                "kind": "op",
+                "name": "LogicalAnd",
+                "shape": "[T]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "AscendVocabParallelEmbedding._mask_input_for_vocab_range",
+                "detail": "",
+                "col": 0,
+                "row": 4,
+                "profile": [
+                  "LogicalAnd"
+                ]
+              },
+              {
+                "id": "sub",
+                "kind": "op",
+                "name": "Sub",
+                "shape": "[T]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "AscendVocabParallelEmbedding._mask_input_for_vocab_range",
+                "detail": "",
+                "col": 0,
+                "row": 5,
+                "profile": [
+                  "Sub"
+                ]
+              },
+              {
+                "id": "mul",
+                "kind": "op",
+                "name": "Mul",
+                "shape": "[T]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "AscendVocabParallelEmbedding._mask_input_for_vocab_range",
+                "detail": "",
+                "col": 0,
+                "row": 6,
+                "profile": [
+                  "aclnnMul_MulAiCore_Mul"
+                ]
+              },
+              {
+                "id": "ew",
+                "kind": "weight",
+                "name": "embed_tokens",
+                "shape": "[vocab → hidden]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "AscendVocabParallelEmbedding",
+                "detail": "",
+                "col": 1,
+                "row": 7
+              },
+              {
+                "id": "emb",
+                "kind": "op",
+                "name": "GatherV2",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "UnquantizedEmbeddingMethod.embedding",
+                "detail": "F.embedding。",
+                "col": 0,
+                "row": 7,
+                "profile": [
+                  "GatherV2"
+                ]
+              },
+              {
+                "id": "eh",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "AscendVocabParallelEmbedding.forward",
+                "detail": "",
+                "col": 0,
+                "row": 8
+              },
+              {
+                "id": "r",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hc × hidden]",
+                "file": "vllm_ascend/models/qwen4_exp/model.py",
+                "symbol": "Qwen4ExpModel.forward",
+                "detail": "同一份 embedding 复制到 hc_count = 4 路，作为第 1 层的 residual。",
+                "col": 0,
+                "row": 9
+              }
+            ],
+            "edges": [
+              [
+                "idx",
+                "ids"
+              ],
+              [
+                "ids",
+                "ge"
+              ],
+              [
+                "ge",
+                "lt"
+              ],
+              [
+                "lt",
+                "land"
+              ],
+              [
+                "land",
+                "sub"
+              ],
+              [
+                "sub",
+                "mul"
+              ],
+              [
+                "mul",
+                "emb"
+              ],
+              [
+                "ew",
+                "emb"
+              ],
+              [
+                "emb",
+                "eh"
+              ],
+              [
+                "eh",
+                "r"
+              ]
+            ]
+          },
+          "fnorm": {
+            "label": "Final Mixer",
+            "title": "Final Mixer",
+            "summary": "没有单独的 Final Norm。最后一层 MoE 由 hyper_connection_mixer.combine_and_mix 写回，送进 LM Head 的是平均后的单流。",
+            "nodes": [
+              {
+                "id": "nh",
+                "kind": "tensor",
+                "name": "L48 hidden_states",
+                "shape": "[T, hc × hidden]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.combine_and_mix",
+                "detail": "最后一层注意力写回之后的四路 residual。",
+                "col": 0,
+                "row": 0
+              },
+              {
+                "id": "ny",
+                "kind": "tensor",
+                "name": "L48 MoE",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.combine_and_mix",
+                "detail": "最后一层 MoE 的输出，还没写回。",
+                "col": 1,
+                "row": 0
+              },
+              {
+                "id": "nj",
+                "kind": "tensor",
+                "name": "injection",
+                "shape": "[T, hc]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.combine_and_mix",
+                "detail": "",
+                "col": 2,
+                "row": 0
+              },
+              {
+                "id": "mix",
+                "kind": "fusion",
+                "name": "combine_and_mix",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                "symbol": "GatedResidual.combine_and_mix",
+                "detail": "model.hyper_connection_mixer。内部和层里的 combine_and_mix 相同。",
+                "col": 1,
+                "row": 1,
+                "inner": {
+                  "nodes": [
+                    {
+                      "id": "h",
+                      "kind": "tensor",
+                      "name": "hidden_states",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "四路 residual，hc_count × hidden = 10240。",
+                      "col": 0,
+                      "row": 0
+                    },
+                    {
+                      "id": "y",
+                      "kind": "tensor",
+                      "name": "block_output",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "上一块还没写回的输出。",
+                      "col": 1,
+                      "row": 0
+                    },
+                    {
+                      "id": "inj",
+                      "kind": "tensor",
+                      "name": "injection",
+                      "shape": "[T, hc]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "上一块 mix 交出来的 4 个注入系数。",
+                      "col": 2,
+                      "row": 0
+                    },
+                    {
+                      "id": "wn",
+                      "kind": "weight",
+                      "name": "hc_norm",
+                      "shape": "[hc × hidden → hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GroupedGemmaRMSNorm",
+                      "detail": "每路单独做 Gemma RMSNorm，gamma 仍是 10240。调用时乘 1 + weight。",
+                      "col": 3,
+                      "row": 0
+                    },
+                    {
+                      "id": "norm",
+                      "kind": "op",
+                      "name": "hc_combine_norm",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "按 injection 把 block_output 加进四路，再做分组 Gemma RMSNorm。核是 _hc_combine_norm_kernel。",
+                      "col": 1,
+                      "row": 1,
+                      "profile": [
+                        "_hc_combine_norm_kernel"
+                      ]
+                    },
+                    {
+                      "id": "xn",
+                      "kind": "tensor",
+                      "name": "xn",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "",
+                      "col": 0,
+                      "row": 2
+                    },
+                    {
+                      "id": "wd",
+                      "kind": "weight",
+                      "name": "down + inject",
+                      "shape": "[hc × hidden → lowrank + hc]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "lowrank 320 再加 4 维注入。A2 上这份权重保持 ND。",
+                      "col": 2,
+                      "row": 2
+                    },
+                    {
+                      "id": "down",
+                      "kind": "op",
+                      "name": "F.linear",
+                      "shape": "[T, lowrank + hc]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "A2 样本落 MatMulV2。前 320 维进 silu，后 4 维是下一次的 injection。",
+                      "col": 1,
+                      "row": 3,
+                      "profile": [
+                        "aclnnMatmul_MatMulCommon_MatMulV2"
+                      ]
+                    },
+                    {
+                      "id": "low",
+                      "kind": "tensor",
+                      "name": "lowrank",
+                      "shape": "[T, lowrank]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "",
+                      "col": 0,
+                      "row": 4
+                    },
+                    {
+                      "id": "inj2",
+                      "kind": "tensor",
+                      "name": "injection",
+                      "shape": "[T, hc]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "切出来留给下一次 combine。",
+                      "col": 2,
+                      "row": 4
+                    },
+                    {
+                      "id": "silu",
+                      "kind": "op",
+                      "name": "hc_silu",
+                      "shape": "[T, lowrank]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "silu(lowrank / hc_count)。核是 _hc_silu_kernel。",
+                      "col": 0,
+                      "row": 5,
+                      "profile": [
+                        "_hc_silu_kernel"
+                      ]
+                    },
+                    {
+                      "id": "t",
+                      "kind": "tensor",
+                      "name": "lowrank",
+                      "shape": "[T, lowrank]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "",
+                      "col": 0,
+                      "row": 6
+                    },
+                    {
+                      "id": "wu",
+                      "kind": "weight",
+                      "name": "up",
+                      "shape": "[lowrank → hc × hidden]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "320 → 10240。",
+                      "col": 2,
+                      "row": 6
+                    },
+                    {
+                      "id": "up",
+                      "kind": "op",
+                      "name": "F.linear",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/linear.py",
+                      "symbol": "AscendUnquantizedLinearMethod.apply",
+                      "detail": "A2 样本落 MatMulV2。",
+                      "col": 1,
+                      "row": 7,
+                      "profile": [
+                        "aclnnMatmul_MatMulCommon_MatMulV2"
+                      ]
+                    },
+                    {
+                      "id": "gate",
+                      "kind": "tensor",
+                      "name": "gate",
+                      "shape": "[T, hc × hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "",
+                      "col": 1,
+                      "row": 8
+                    },
+                    {
+                      "id": "gmix",
+                      "kind": "op",
+                      "name": "hc_gate_mix",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "sigmoid 门按路乘上 xn，再对 4 路取平均。核是 _hc_gate_mix_kernel。",
+                      "col": 1,
+                      "row": 9,
+                      "profile": [
+                        "_hc_gate_mix_kernel"
+                      ]
+                    },
+                    {
+                      "id": "x",
+                      "kind": "tensor",
+                      "name": "block_input",
+                      "shape": "[T, hidden]",
+                      "file": "vllm_ascend/ops/triton/qwen4_exp/hc.py",
+                      "symbol": "GatedResidual.combine_and_mix",
+                      "detail": "进注意力或 MoE 的单流 hidden。",
+                      "col": 1,
+                      "row": 10
+                    }
+                  ],
+                  "edges": [
+                    [
+                      "h",
+                      "norm"
+                    ],
+                    [
+                      "y",
+                      "norm"
+                    ],
+                    [
+                      "inj",
+                      "norm"
+                    ],
+                    [
+                      "wn",
+                      "norm"
+                    ],
+                    [
+                      "norm",
+                      "xn"
+                    ],
+                    [
+                      "xn",
+                      "down"
+                    ],
+                    [
+                      "wd",
+                      "down"
+                    ],
+                    [
+                      "down",
+                      "low"
+                    ],
+                    [
+                      "down",
+                      "inj2"
+                    ],
+                    [
+                      "low",
+                      "silu"
+                    ],
+                    [
+                      "silu",
+                      "t"
+                    ],
+                    [
+                      "t",
+                      "up"
+                    ],
+                    [
+                      "wu",
+                      "up"
+                    ],
+                    [
+                      "up",
+                      "gate"
+                    ],
+                    [
+                      "xn",
+                      "gmix"
+                    ],
+                    [
+                      "gate",
+                      "gmix"
+                    ],
+                    [
+                      "gmix",
+                      "x"
+                    ]
+                  ]
+                },
+                "profile": [
+                  "_hc_combine_norm_kernel"
+                ]
+              },
+              {
+                "id": "no",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/models/qwen4_exp/model.py",
+                "symbol": "Qwen4ExpModel.forward",
+                "detail": "平均后的单流，送进 LM Head。四路状态留给 MTP，不画。",
+                "col": 1,
+                "row": 2
+              }
+            ],
+            "edges": [
+              [
+                "nh",
+                "mix"
+              ],
+              [
+                "ny",
+                "mix"
+              ],
+              [
+                "nj",
+                "mix"
+              ],
+              [
+                "mix",
+                "no"
+              ]
+            ]
+          },
+          "lmhead": {
+            "label": "LM Head",
+            "title": "LM Head",
+            "summary": "词表 248320。未量化时是 F.linear，greedy 再做一次 ArgMax。",
+            "nodes": [
+              {
+                "id": "lh",
+                "kind": "tensor",
+                "name": "hidden_states",
+                "shape": "[T, hidden]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "AscendLogitsProcessor._apply_head",
+                "detail": "",
+                "col": 0,
+                "row": 0
+              },
+              {
+                "id": "lw",
+                "kind": "weight",
+                "name": "lm_head",
+                "shape": "[hidden → vocab]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "ParallelLMHead",
+                "detail": "",
+                "col": 1,
+                "row": 0
+              },
+              {
+                "id": "lg",
+                "kind": "op",
+                "name": "F.linear",
+                "shape": "[T, vocab]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "AscendLogitsProcessor._apply_head",
+                "detail": "A2 样本的大 GEMM 落 MatMulV2。",
+                "col": 0,
+                "row": 1,
+                "profile": [
+                  "aclnnMatmul_MatMulCommon_MatMulV2"
+                ]
+              },
+              {
+                "id": "lo",
+                "kind": "tensor",
+                "name": "logits",
+                "shape": "[T, vocab]",
+                "file": "vllm_ascend/ops/vocab_parallel_embedding.py",
+                "symbol": "AscendLogitsProcessor._get_logits",
+                "detail": "",
+                "col": 0,
+                "row": 2
+              },
+              {
+                "id": "am",
+                "kind": "op",
+                "name": "ArgMaxV2",
+                "shape": "[T]",
+                "file": "vllm_ascend/sample/sampler.py",
+                "symbol": "AscendSampler.greedy_sample",
+                "detail": "logits.argmax。",
+                "col": 0,
+                "row": 3,
+                "profile": [
+                  "ArgMaxV2"
+                ]
+              },
+              {
+                "id": "tok",
+                "kind": "tensor",
+                "name": "next_token",
+                "shape": "[T]",
+                "file": "vllm_ascend/sample/sampler.py",
+                "symbol": "AscendSampler.greedy_sample",
+                "detail": "",
+                "col": 0,
+                "row": 4
+              }
+            ],
+            "edges": [
+              [
+                "lh",
+                "lg"
+              ],
+              [
+                "lw",
+                "lg"
+              ],
+              [
+                "lg",
+                "lo"
+              ],
+              [
+                "lo",
+                "am"
+              ],
+              [
+                "am",
+                "tok"
+              ]
+            ]
+          }
+        },
+        "layout": {
+          "__paeFunctionSource": "function (sec, api) {\r\n    var mods = this.modules;\r\n    var attn = mods[sec.attn];\r\n    var moe = mods.moe;\r\n    var hc = mods.hc;\r\n    var ple = mods.ple;\r\n    var W = 150;\r\n    var H = 62;\r\n    var CX = 280;\r\n    var add = api.add;\r\n    var link = api.link;\r\n\r\n    function rec(mod, id) {\r\n      if (!mod) return null;\r\n      for (var i = 0; i < mod.nodes.length; i++) if (mod.nodes[i].id === id) return mod.nodes[i];\r\n      return null;\r\n    }\r\n    function cx(center, w) { return center - w / 2; }\r\n    var y = 8;\r\n    function row(h) {\r\n      var yy = y;\r\n      y += h || 108;\r\n      return yy;\r\n    }\r\n\r\n    var yy = row();\r\n    add('c1-h', 'tensor', rec(hc, 'h'), 'hc', 24, yy, W, H);\r\n    add('c1-y', 'tensor', rec(hc, 'y'), 'hc', 200, yy, W, H);\r\n    add('c1-inj', 'tensor', rec(hc, 'inj'), 'hc', 376, yy, W, H);\r\n    if (sec.ple) {\r\n      link('c1-h', 'c1-comb');\r\n      link('c1-y', 'c1-comb');\r\n      link('c1-inj', 'c1-comb');\r\n      yy = row();\r\n      add('c1-comb', 'op', rec(hc, 'comb'), 'hc', cx(CX, 200), yy, 200, H);\r\n      link('c1-comb', 'c1-mid');\r\n      yy = row();\r\n      add('c1-mid', 'tensor', rec(hc, 'r'), 'hc', cx(CX, W), yy, W, H);\r\n      link('c1-mid', 'p-ple');\r\n      yy = row();\r\n      add('p-ple', 'fusion', rec(ple, 'ple'), 'ple', cx(CX, 220), yy, 220, H);\r\n      link('p-ple', 'c1-ple');\r\n      yy = row();\r\n      add('c1-ple', 'tensor', rec(ple, 'r'), 'ple', cx(CX, W), yy, W, H);\r\n      link('c1-ple', 'c1-mix');\r\n      yy = row();\r\n      add('c1-mix', 'fusion', rec(hc, 'mix'), 'hc', cx(CX, 240), yy, 240, H);\r\n    } else {\r\n      link('c1-h', 'c1-mix');\r\n      link('c1-y', 'c1-mix');\r\n      link('c1-inj', 'c1-mix');\r\n      yy = row();\r\n      add('c1-mix', 'fusion', rec(hc, 'cmix'), 'hc', cx(CX, 280), yy, 280, H);\r\n    }\r\n    link('c1-mix', 'c1-x', 'down', '', -90);\r\n    link('c1-mix', 'c1-r');\r\n    link('c1-mix', 'c1-inj2', 'down', '', 90);\r\n    yy = row();\r\n    add('c1-x', 'tensor', rec(hc, 'x'), 'hc', 36, yy, W, H);\r\n    add('c1-r', 'tensor', rec(hc, 'r'), 'hc', 206, yy, W, H);\r\n    add('c1-inj2', 'tensor', rec(hc, 'inj2'), 'hc', 376, yy, W, H);\r\n    link('c1-x', 'a-h');\r\n\r\n    yy = row();\r\n    add('a-h', 'tensor', rec(attn, 'h'), sec.attn, cx(CX - 120, W), yy, W, H);\r\n    add('a-wqkv', 'weight', rec(attn, 'wqkv'), sec.attn, cx(CX + 120, W), yy, W, H);\r\n    link('a-h', 'a-qkv');\r\n    link('a-wqkv', 'a-qkv');\r\n    yy = row();\r\n    add('a-qkv', 'op', rec(attn, 'qkv'), sec.attn, cx(CX, 180), yy, 180, H);\r\n\r\n    if (sec.attn === 'gdn') {\r\n      link('a-qkv', 'a-mqkv');\r\n      link('a-qkv', 'a-z', 'down', '', 70);\r\n      yy = row();\r\n      add('a-mqkv', 'tensor', rec(attn, 'mqkv'), 'gdn', cx(CX - 120, W), yy, W, H);\r\n      add('a-z', 'tensor', rec(attn, 'z'), 'gdn', 848, yy, W, H);\r\n      yy = row();\r\n      add('a-h2', 'tensor', rec(attn, 'h'), 'gdn', cx(CX - 120, W), yy, W, H);\r\n      add('a-wba', 'weight', rec(attn, 'wba'), 'gdn', cx(CX + 120, W), yy, W, H);\r\n      link('a-h2', 'a-ba');\r\n      link('a-wba', 'a-ba');\r\n      yy = row();\r\n      add('a-ba', 'op', rec(attn, 'ba'), 'gdn', cx(CX, 180), yy, 180, H);\r\n      link('a-ba', 'a-a');\r\n      link('a-ba', 'a-b');\r\n      yy = row();\r\n      add('a-a', 'tensor', rec(attn, 'a'), 'gdn', 24, yy, W, H);\r\n      add('a-b', 'tensor', rec(attn, 'b'), 'gdn', 184, yy, W, H);\r\n      add('a-wc', 'weight', rec(attn, 'wc'), 'gdn', 344, yy, W, H);\r\n      add('a-wa', 'weight', rec(attn, 'wa'), 'gdn', 504, yy, W, H);\r\n      link('a-mqkv', 'a-core', 'skirt', 'gutter');\r\n      link('a-a', 'a-core');\r\n      link('a-b', 'a-core');\r\n      link('a-wc', 'a-core');\r\n      link('a-wa', 'a-core', 'down', '', 80);\r\n      yy = row();\r\n      add('a-core', 'fusion', rec(attn, 'core'), 'gdn', cx(CX, 280), yy, 280, H);\r\n      link('a-core', 'a-cout', 'down', '', -100);\r\n      link('a-core', 'a-cstate');\r\n      link('a-core', 'a-ssm', 'down', '', 100);\r\n      yy = row();\r\n      add('a-cout', 'tensor', rec(attn, 'cout'), 'gdn', 36, yy, W, H);\r\n      add('a-cstate', 'cache', rec(attn, 'cstate'), 'gdn', 198, yy, W, H);\r\n      add('a-ssm', 'cache', rec(attn, 'ssm'), 'gdn', 360, yy, W, H);\r\n      add('a-wn', 'weight', rec(attn, 'wn'), 'gdn', 520, yy, W, H);\r\n      link('a-cout', 'a-rms');\r\n      link('a-wn', 'a-rms');\r\n      link('a-z', 'a-rms', 'skirt', 'right');\r\n      yy = row();\r\n      add('a-rms', 'op', rec(attn, 'rms'), 'gdn', cx(CX, 220), yy, 220, H);\r\n      link('a-rms', 'a-gated');\r\n      yy = row();\r\n      add('a-gated', 'tensor', rec(attn, 'gated'), 'gdn', cx(CX - 120, W), yy, W, H);\r\n      add('a-wo', 'weight', rec(attn, 'wo'), 'gdn', cx(CX + 120, W), yy, W, H);\r\n      link('a-gated', 'a-o');\r\n      link('a-wo', 'a-o');\r\n      yy = row();\r\n      add('a-o', 'op', rec(attn, 'o'), 'gdn', cx(CX, 180), yy, 180, H);\r\n    } else {\r\n      link('a-qkv', 'a-fuse');\r\n      yy = row();\r\n      add('a-fuse', 'fusion', rec(attn, 'fuse'), 'qsa', cx(CX, 320), yy, 320, H);\r\n      link('a-fuse', 'a-q', 'down', '', -120);\r\n      link('a-fuse', 'a-k', 'down', '', -40);\r\n      link('a-fuse', 'a-v', 'down', '', 40);\r\n      link('a-fuse', 'a-gate', 'right');\r\n      yy = row();\r\n      add('a-q', 'tensor', rec(attn, 'q'), 'qsa', 36, yy, W, H);\r\n      add('a-k', 'tensor', rec(attn, 'k'), 'qsa', 198, yy, W, H);\r\n      add('a-v', 'tensor', rec(attn, 'v'), 'qsa', 360, yy, W, H);\r\n      add('a-gate', 'tensor', rec(attn, 'gate'), 'qsa', 848, yy, W, H);\r\n      link('a-h', 'a-idx', 'skirt', 'left');\r\n      yy = row();\r\n      add('a-idx', 'fusion', rec(attn, 'idx'), 'qsa', cx(CX, 260), yy, 260, H);\r\n      link('a-idx', 'a-sel', 'down', '', -70);\r\n      link('a-idx', 'a-ck', 'down', '', 70);\r\n      yy = row();\r\n      add('a-sel', 'tensor', rec(attn, 'sel'), 'qsa', 36, yy, W, H);\r\n      add('a-ck', 'cache', rec(attn, 'ck'), 'qsa', 360, yy, W, H);\r\n      link('a-k', 'a-store');\r\n      link('a-v', 'a-store');\r\n      yy = row();\r\n      add('a-store', 'op', rec(attn, 'store'), 'qsa', cx(CX + 40, 220), yy, 220, H);\r\n      link('a-store', 'a-kv');\r\n      yy = row();\r\n      add('a-kv', 'cache', rec(attn, 'kv'), 'qsa', 360, yy, W, H);\r\n      link('a-q', 'a-gbsa', 'skirt', 'card');\r\n      link('a-kv', 'a-gbsa');\r\n      link('a-sel', 'a-gbsa', 'skirt', 'card');\r\n      yy = row();\r\n      add('a-gbsa', 'op', rec(attn, 'gbsa'), 'qsa', 36, yy, 474, H);\r\n      link('a-gbsa', 'a-ao');\r\n      yy = row();\r\n      add('a-ao', 'tensor', rec(attn, 'ao'), 'qsa', cx(CX - 80, W), yy, W, H);\r\n      add('a-sig', 'op', rec(attn, 'sig'), 'qsa', 848, yy, W, H);\r\n      link('a-gate', 'a-sig');\r\n      link('a-ao', 'a-mul');\r\n      link('a-sig', 'a-mul', 'left');\r\n      yy = row();\r\n      add('a-mul', 'op', rec(attn, 'mul'), 'qsa', cx(CX, 160), yy, 160, H);\r\n      link('a-mul', 'a-gated');\r\n      yy = row();\r\n      add('a-gated', 'tensor', rec(attn, 'gated'), 'qsa', cx(CX - 120, W), yy, W, H);\r\n      add('a-wo', 'weight', rec(attn, 'wo'), 'qsa', cx(CX + 120, W), yy, W, H);\r\n      link('a-gated', 'a-o');\r\n      link('a-wo', 'a-o');\r\n      yy = row();\r\n      add('a-o', 'op', rec(attn, 'o'), 'qsa', cx(CX, 180), yy, 180, H);\r\n    }\r\n\r\n    link('a-o', 'c2-mix');\r\n    link('c1-r', 'c2-mix', 'skirt', 'card');\r\n    link('c1-inj2', 'c2-mix', 'skirt', 'right');\r\n    yy = row();\r\n    add('c2-mix', 'fusion', rec(hc, 'cmix'), 'hc', cx(CX, 280), yy, 280, H);\r\n    link('c2-mix', 'c2-x', 'down', '', -70);\r\n    link('c2-mix', 'c2-r', 'down', '', 70);\r\n    yy = row();\r\n    add('c2-x', 'tensor', rec(hc, 'x'), 'hc', cx(CX - 100, W), yy, W, H);\r\n    add('c2-r', 'tensor', rec(hc, 'r'), 'hc', cx(CX + 100, W), yy, W, H);\r\n    link('c2-x', 'm-h', 'down', 'low');\r\n    link('c2-x', 's-h', 'right');\r\n\r\n    yy = row(132);\r\n    var yMoe = yy;\r\n    add('m-h', 'tensor', rec(moe, 'h'), 'moe', cx(CX - 120, W), yy, W, H);\r\n    add('m-wg', 'weight', rec(moe, 'wg'), 'moe', cx(CX + 120, W), yy, W, H);\r\n    link('m-h', 'm-gate');\r\n    link('m-wg', 'm-gate');\r\n    yy = row();\r\n    add('m-gate', 'op', rec(moe, 'gate'), 'moe', cx(CX, 180), yy, 180, H);\r\n    link('m-gate', 'm-logits');\r\n    yy = row();\r\n    add('m-logits', 'tensor', rec(moe, 'logits'), 'moe', cx(CX, W), yy, W, H);\r\n    link('m-logits', 'm-topk');\r\n    yy = row();\r\n    add('m-topk', 'op', rec(moe, 'topk'), 'moe', cx(CX, 210), yy, 210, H);\r\n    link('m-topk', 'm-ids');\r\n    link('m-topk', 'm-wts');\r\n    yy = row();\r\n    add('m-ids', 'tensor', rec(moe, 'ids'), 'moe', cx(CX - 120, W), yy, W, H);\r\n    add('m-wts', 'tensor', rec(moe, 'wts'), 'moe', cx(CX + 120, W), yy, W, H);\r\n    link('m-ids', 'm-gmm1', 'skirt', 'card');\r\n    yy = row();\r\n    add('m-h2', 'tensor', rec(moe, 'h'), 'moe', cx(CX - 120, W), yy, W, H);\r\n    add('m-w1', 'weight', rec(moe, 'w1'), 'moe', cx(CX + 120, W), yy, W, H);\r\n    link('m-h2', 'm-gmm1');\r\n    link('m-w1', 'm-gmm1');\r\n    yy = row();\r\n    add('m-gmm1', 'op', rec(moe, 'gmm1'), 'moe', cx(CX, 240), yy, 240, H);\r\n    link('m-gmm1', 'm-act');\r\n    yy = row();\r\n    add('m-act', 'tensor', rec(moe, 'act'), 'moe', cx(CX - 120, W), yy, W, H);\r\n    add('m-w2', 'weight', rec(moe, 'w2'), 'moe', cx(CX + 120, W), yy, W, H);\r\n    link('m-act', 'm-gmm2');\r\n    link('m-w2', 'm-gmm2');\r\n    yy = row();\r\n    add('m-gmm2', 'op', rec(moe, 'gmm2'), 'moe', cx(CX, 220), yy, 220, H);\r\n    link('m-gmm2', 'm-unp');\r\n    yy = row();\r\n    add('m-unp', 'op', rec(moe, 'unp'), 'moe', cx(CX, 220), yy, 220, H);\r\n    link('m-unp', 'm-routed');\r\n    yy = row();\r\n    add('m-routed', 'tensor', rec(moe, 'routed'), 'moe', cx(CX, W), yy, W, H);\r\n\r\n    var yS = yMoe;\r\n    function srow() {\r\n      var sy = yS;\r\n      yS += 108;\r\n      return sy;\r\n    }\r\n    var sy = srow();\r\n    add('s-h', 'tensor', rec(moe, 'sh'), 'moe', 620, sy, W, H);\r\n    link('s-h', 's-gu');\r\n    link('s-h', 's-gs', 'skirt', 'card');\r\n    sy = srow();\r\n    add('s-wgu', 'weight', rec(moe, 'wgu'), 'moe', 820, sy, W, H);\r\n    link('s-wgu', 's-gu');\r\n    sy = srow();\r\n    add('s-gu', 'op', rec(moe, 'gu'), 'moe', 620, sy, 180, H);\r\n    link('s-gu', 's-swiglu');\r\n    sy = srow();\r\n    add('s-swiglu', 'op', rec(moe, 'sswiglu'), 'moe', 620, sy, 160, H);\r\n    link('s-swiglu', 's-mid');\r\n    sy = srow();\r\n    add('s-mid', 'tensor', rec(moe, 'smid'), 'moe', 620, sy, W, H);\r\n    add('s-wd', 'weight', rec(moe, 'wd'), 'moe', 820, sy, W, H);\r\n    link('s-mid', 's-down');\r\n    link('s-wd', 's-down');\r\n    sy = srow();\r\n    add('s-down', 'op', rec(moe, 'down'), 'moe', 620, sy, 180, H);\r\n    link('s-down', 's-mul');\r\n    sy = srow();\r\n    add('s-swg', 'weight', rec(moe, 'swg'), 'moe', 820, sy, W, H);\r\n    link('s-swg', 's-gs');\r\n    sy = srow();\r\n    add('s-gs', 'op', rec(moe, 'gs'), 'moe', 820, sy, 140, H);\r\n    link('s-gs', 's-sig');\r\n    sy = srow();\r\n    add('s-sig', 'op', rec(moe, 'ssig'), 'moe', 820, sy, 140, H);\r\n    link('s-sig', 's-mul', 'left');\r\n    sy = srow();\r\n    add('s-mul', 'op', rec(moe, 'smul'), 'moe', 620, sy, 160, H);\r\n    link('s-mul', 's-shared');\r\n    sy = srow();\r\n    add('s-shared', 'tensor', rec(moe, 'shared'), 'moe', 620, sy, W, H);\r\n\r\n    y = Math.max(y, yS);\r\n    yy = row();\r\n    add('m-add', 'op', rec(moe, 'add'), 'moe', cx(CX + 40, 200), yy, 200, H);\r\n    link('m-routed', 'm-add', 'skirt', 'card');\r\n    link('s-shared', 'm-add', 'left');\r\n    link('m-add', 'm-out');\r\n    yy = row();\r\n    add('m-out', 'tensor', rec(moe, 'out'), 'moe', cx(CX, W), yy, W, H);\r\n    add('m-res', 'tensor', rec(moe, 'res'), 'moe', 36, yy, W, H);\r\n    y += H + 28;\r\n\r\n    var c1Ids = [];\r\n    var c2Ids = [];\r\n    var pleIds = [];\r\n    var attnIds = [];\r\n    var moeIds = [];\r\n    var sharedIds = [];\r\n    api.scene.nodes.forEach(function (n) {\r\n      if (n.id.indexOf('c1-') === 0) c1Ids.push(n.id);\r\n      else if (n.id.indexOf('c2-') === 0) c2Ids.push(n.id);\r\n      else if (n.id.indexOf('p-') === 0) pleIds.push(n.id);\r\n      else if (n.id.indexOf('a-') === 0) attnIds.push(n.id);\r\n      else if (n.id.indexOf('s-') === 0) sharedIds.push(n.id);\r\n      else if (n.id.indexOf('m-') === 0 && n.id !== 'm-out' && n.id !== 'm-res' && n.id !== 'm-add') moeIds.push(n.id);\r\n    });\r\n    api.frame(c1Ids, sec.ple ? 'HyperConnection · combine' : 'HyperConnection');\r\n    if (pleIds.length) api.frame(pleIds, 'PLE · 仅 L2');\r\n    api.frame(attnIds, sec.attn === 'gdn' ? 'Gated DeltaNet' : 'Qwen Sparse Attention');\r\n    api.frame(c2Ids, 'HyperConnection');\r\n    api.frame(moeIds, 'Routed MoE');\r\n    api.frame(sharedIds, 'Shared Expert');\r\n    api.residual('c2-r', 'm-res', 'top');\r\n    api.scene.width = 1040;\r\n    api.scene.height = y;\r\n    return api.scene;\r\n  }"
+        }
+      }
+    }
+  },
+  "structure": null,
+  "stats": {
+    "main": {
+      "layers": 48,
+      "sections": 3,
+      "modules": 8,
+      "topNodes": 105,
+      "topEdges": 110,
+      "innerNodes": 106,
+      "innerEdges": 108,
+      "nodes": 211,
+      "edges": 218,
+      "criticalNodes": 75,
+      "kinds": {
+        "tensor": 96,
+        "weight": 32,
+        "op": 68,
+        "fusion": 7,
+        "cache": 8
+      }
+    }
+  }
+}

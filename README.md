@@ -1,6 +1,6 @@
 # PAE TeamAI 资产包
 
-本仓库把 PAE 平台中适合团队复用的知识、约束和工作流沉淀为 TeamAI 资产。可视化界面、浏览器运行时和 Docker 部署保留在主项目 [pae-agent-context-memory](https://github.com/947046599/pae-agent-context-memory) 中。
+本仓库把 PAE 平台中适合团队复用的知识、约束、工作流和页面生成能力沉淀为 TeamAI 资产。原在线可视化平台、浏览器运行时和 Docker 部署保留在主项目 [pae-agent-context-memory](https://github.com/947046599/pae-agent-context-memory)；TeamAI 资产内置各页面的原逻辑，可按需生成可离线打开的单文件 HTML。
 
 ## 目录
 
@@ -13,6 +13,11 @@
 ├─ skills/
 │  ├─ inference/                      # 推理同学角色
 │  │  ├─ pae-html-calculator/
+│  │  ├─ pae-html-community-guide/
+│  │  ├─ pae-html-host/
+│  │  ├─ pae-html-model-structure/
+│  │  ├─ pae-html-scheduler/
+│  │  ├─ pae-html-workload/
 │  │  ├─ pae-profiling-triage/
 │  │  └─ pae-visualization-guide/
 │  └─ pae/                            # AI 负载分析平台项目
@@ -38,14 +43,19 @@
 - 架构、上下文记忆、扩展约定和数据边界文档收在对应 Skill 的 `references/` 中。
 - 本地 MCP 模板收在 `pae-local-tools/references/mcp-template.yaml`。
 - `pae-visualization-guide` 读取 `PAE_VISUAL_URL`，给用户生成带页面 hash 的可视化入口和操作步骤。
-- `pae-html-calculator` 根据问题生成单文件离线计算 HTML，当前接入主项目的 KV Cache 引擎，并内置原网站 12 个家族、85 个可见模型的默认参数模板。
-- 模板索引位于 `skills/inference/pae-html-calculator/catalog/index.json`，单个模型默认配置位于 `catalog/templates/<id>.json`。Agent 先按轻量索引筛选，再只加载命中的单个模板；完整模板目录不会一次性进入上下文或生成 HTML。
+- `pae-html-calculator`：KV Cache / 显存计算，内置 12 个家族、85 个可见模型的模板与 checkpoint 权重摘要，支持 TP/EP/DSA CP/spec 动态重切片。
+- `pae-html-workload`：AI 负载分析，支持 JSON、CSV、Profiling ZIP、多 rank 索引、模型按链族裁剪与离线 Canvas/表格对拍。
+- `pae-html-scheduler`：vLLM 调度仿真，支持 JSON / aisbench HTML 输入、覆盖参数、全量交互指标与离线运行。
+- `pae-html-host`：Host 线程调度分析，支持 ftrace、perf script、Chrome JSON、xlsx/csv、gzip/zip 与离线交互。
+- `pae-html-model-structure`：模型算子路径图，按单模型 ID 加载定义与布局，离线内联 X6。
+- `pae-html-community-guide`：社区日报真实快照与使用说明/案例页，生成单文件离线 HTML。
+- 所有离线页面均不依赖 npm 包、Docker、后端服务或运行时外网。Agent 先按意图只选一个 Skill，再读取该 Skill 的轻量索引或单条数据；禁止一次加载全部 85 个 KV 模板、全部模型结构或完整 vendor 源码。
 
 ## 与运行时 Skill 的区别
 
 - 主项目的 `skills/` 是浏览器右侧分析助手使用的运行时 Skill，依赖 `PA.query`。
-- 本仓库的 `skills/` 是 TeamAI 下发给 CLI Agent 的静态 Skill，不直接调用浏览器对象。
-- 需要真正执行计算时，使用主项目的 `tools/pae-local/` 提供的本地 MCP/CLI，把计算结果交给模型。
+- 本仓库的 `skills/` 是 TeamAI 下发给 CLI Agent 的 Skill；离线生成 Skill 通过 Node 标准库脚本读取本地输入并调用随资产打包的原页面引擎，不依赖原平台或浏览器对象。
+- 需要命令行聚合结果时可使用主项目的 `tools/pae-local/`；需要交付可交互页面时，使用对应的 `pae-html-*` Skill。
 
 ## 使用方式
 

@@ -1,0 +1,49 @@
+{
+  "id": "MiniMax-M3",
+  "chain": "mm3",
+  "layers": 60,
+  "blocks": [
+    {
+      "repeat": 3,
+      "parts": [
+        [
+          "FA",
+          1
+        ]
+      ]
+    },
+    {
+      "repeat": 57,
+      "parts": [
+        [
+          "SA",
+          1
+        ]
+      ]
+    }
+  ],
+  "singleTypes": [
+    "FA"
+  ],
+  "moeFFN": true,
+  "typeHints": {
+    "FA": [
+      "FusedInferAttentionScore",
+      "ClippedSwiglu",
+      "SwiGLU",
+      "Swiglu"
+    ],
+    "SA": [
+      "MsaIndexScore",
+      "SparseAttentionScore",
+      "split_qkv_rmsnorm_rope"
+    ],
+    "MoE": [
+      "MoeGatingTopK",
+      "MoeTokenUnpermute",
+      "DispatchFFNCombine",
+      "MegaMoE",
+      "Experts"
+    ]
+  }
+}

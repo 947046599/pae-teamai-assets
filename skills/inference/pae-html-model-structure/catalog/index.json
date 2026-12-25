@@ -1,0 +1,312 @@
+{
+  "schemaVersion": 1,
+  "count": 9,
+  "models": [
+    {
+      "id": "glm5",
+      "label": "GLM5.2 / GLM5.3",
+      "versions": [
+        {
+          "id": "0.30",
+          "graph": "dsa"
+        }
+      ],
+      "sourceModelFile": "frontend/vllm-model-visualize/models/glm52.js",
+      "sourceStructureFile": "frontend/vllm-model-visualize/structure/glm5.json",
+      "structureMode": "file",
+      "stats": {
+        "dsa": {
+          "layers": 78,
+          "sections": 2,
+          "modules": 9,
+          "topNodes": 126,
+          "topEdges": 126,
+          "innerNodes": 70,
+          "innerEdges": 65,
+          "nodes": 196,
+          "edges": 191,
+          "criticalNodes": 87,
+          "kinds": {
+            "tensor": 70,
+            "weight": 33,
+            "op": 82,
+            "fusion": 5,
+            "cache": 6
+          }
+        }
+      }
+    },
+    {
+      "id": "deepseek_v4_flash",
+      "label": "DeepSeek-V4-Flash",
+      "versions": [
+        {
+          "id": "0.30",
+          "graph": "dsa"
+        }
+      ],
+      "sourceModelFile": "frontend/vllm-model-visualize/models/deepseek_v4.js",
+      "sourceStructureFile": "frontend/vllm-model-visualize/structure/deepseek_v4_flash.json",
+      "structureMode": "file",
+      "stats": {
+        "dsa": {
+          "layers": 43,
+          "sections": 4,
+          "modules": 12,
+          "topNodes": 152,
+          "topEdges": 148,
+          "innerNodes": 58,
+          "innerEdges": 56,
+          "nodes": 210,
+          "edges": 204,
+          "criticalNodes": 87,
+          "kinds": {
+            "tensor": 72,
+            "weight": 42,
+            "op": 81,
+            "fusion": 6,
+            "cache": 9
+          }
+        }
+      }
+    },
+    {
+      "id": "deepseek_v4_pro",
+      "label": "DeepSeek-V4-Pro",
+      "versions": [
+        {
+          "id": "0.30",
+          "graph": "dsa"
+        }
+      ],
+      "sourceModelFile": "frontend/vllm-model-visualize/models/deepseek_v4.js",
+      "sourceStructureFile": "frontend/vllm-model-visualize/structure/deepseek_v4_pro.json",
+      "structureMode": "file",
+      "stats": {
+        "dsa": {
+          "layers": 61,
+          "sections": 4,
+          "modules": 12,
+          "topNodes": 152,
+          "topEdges": 148,
+          "innerNodes": 58,
+          "innerEdges": 56,
+          "nodes": 210,
+          "edges": 204,
+          "criticalNodes": 87,
+          "kinds": {
+            "tensor": 72,
+            "weight": 42,
+            "op": 81,
+            "fusion": 6,
+            "cache": 9
+          }
+        }
+      }
+    },
+    {
+      "id": "deepseek_v41_flash",
+      "label": "DeepSeek-V4.1-Flash",
+      "versions": [
+        {
+          "id": "0.30",
+          "graph": "dsa"
+        }
+      ],
+      "sourceModelFile": "frontend/vllm-model-visualize/models/deepseek_v41.js",
+      "sourceStructureFile": "frontend/vllm-model-visualize/structure/deepseek_v41_flash.json",
+      "structureMode": "file",
+      "stats": {
+        "dsa": {
+          "layers": 40,
+          "sections": 6,
+          "modules": 15,
+          "topNodes": 224,
+          "topEdges": 220,
+          "innerNodes": 47,
+          "innerEdges": 46,
+          "nodes": 271,
+          "edges": 266,
+          "criticalNodes": 113,
+          "kinds": {
+            "tensor": 95,
+            "weight": 50,
+            "op": 108,
+            "fusion": 5,
+            "cache": 13
+          }
+        }
+      }
+    },
+    {
+      "id": "qwen3_5",
+      "label": "Qwen3.5-397B-A17B",
+      "versions": [
+        {
+          "id": "0.30.0rc2",
+          "graph": "main"
+        }
+      ],
+      "sourceModelFile": "frontend/vllm-model-visualize/models/qwen3_5_397B.js",
+      "sourceStructureFile": "frontend/vllm-model-visualize/structure/qwen3_5.json",
+      "structureMode": "file",
+      "stats": {
+        "main": {
+          "layers": 60,
+          "sections": 2,
+          "modules": 7,
+          "topNodes": 96,
+          "topEdges": 96,
+          "innerNodes": 32,
+          "innerEdges": 34,
+          "nodes": 128,
+          "edges": 130,
+          "criticalNodes": 44,
+          "kinds": {
+            "tensor": 56,
+            "weight": 23,
+            "op": 42,
+            "fusion": 2,
+            "cache": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "qwen3_8",
+      "label": "Qwen3.8-2.4T-A95B",
+      "versions": [
+        {
+          "id": "0.30.0rc2",
+          "graph": "main"
+        }
+      ],
+      "sourceModelFile": "frontend/vllm-model-visualize/models/qwen3_8_2.4T.js",
+      "sourceStructureFile": "frontend/vllm-model-visualize/structure/qwen3_8.json",
+      "structureMode": "file",
+      "stats": {
+        "main": {
+          "layers": 92,
+          "sections": 2,
+          "modules": 7,
+          "topNodes": 102,
+          "topEdges": 103,
+          "innerNodes": 20,
+          "innerEdges": 22,
+          "nodes": 122,
+          "edges": 125,
+          "criticalNodes": 43,
+          "kinds": {
+            "tensor": 51,
+            "weight": 23,
+            "op": 42,
+            "fusion": 1,
+            "cache": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "qwen3_x_27B",
+      "label": "Qwen3.5/3.6/3.8-27B",
+      "versions": [
+        {
+          "id": "0.30.0rc2",
+          "graph": "main"
+        }
+      ],
+      "sourceModelFile": "frontend/vllm-model-visualize/models/qwen3_x_27B.js",
+      "sourceStructureFile": "frontend/vllm-model-visualize/structure/qwen3_x_27B.json",
+      "structureMode": "file",
+      "stats": {
+        "main": {
+          "layers": 64,
+          "sections": 2,
+          "modules": 7,
+          "topNodes": 74,
+          "topEdges": 72,
+          "innerNodes": 32,
+          "innerEdges": 34,
+          "nodes": 106,
+          "edges": 106,
+          "criticalNodes": 35,
+          "kinds": {
+            "tensor": 47,
+            "weight": 19,
+            "op": 33,
+            "fusion": 2,
+            "cache": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "qwen3_x_35b",
+      "label": "Qwen3.5/3.6-35B-A3B",
+      "versions": [
+        {
+          "id": "0.30.0rc2",
+          "graph": "main"
+        }
+      ],
+      "sourceModelFile": "frontend/vllm-model-visualize/models/qwen3_x_35b.js",
+      "sourceStructureFile": "frontend/vllm-model-visualize/structure/qwen3_x_35b.json",
+      "structureMode": "file",
+      "stats": {
+        "main": {
+          "layers": 40,
+          "sections": 2,
+          "modules": 7,
+          "topNodes": 96,
+          "topEdges": 96,
+          "innerNodes": 32,
+          "innerEdges": 34,
+          "nodes": 128,
+          "edges": 130,
+          "criticalNodes": 44,
+          "kinds": {
+            "tensor": 56,
+            "weight": 23,
+            "op": 42,
+            "fusion": 2,
+            "cache": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "qwen3_8_flash_next",
+      "label": "Qwen3.8-Flash-Next",
+      "versions": [
+        {
+          "id": "A2-20261124",
+          "graph": "main"
+        }
+      ],
+      "sourceModelFile": "frontend/vllm-model-visualize/models/qwen3_8_flash_next.js",
+      "sourceStructureFile": null,
+      "structureMode": "unavailable",
+      "stats": {
+        "main": {
+          "layers": 48,
+          "sections": 3,
+          "modules": 8,
+          "topNodes": 105,
+          "topEdges": 110,
+          "innerNodes": 106,
+          "innerEdges": 108,
+          "nodes": 211,
+          "edges": 218,
+          "criticalNodes": 75,
+          "kinds": {
+            "tensor": 96,
+            "weight": 32,
+            "op": 68,
+            "fusion": 7,
+            "cache": 8
+          }
+        }
+      }
+    }
+  ]
+}

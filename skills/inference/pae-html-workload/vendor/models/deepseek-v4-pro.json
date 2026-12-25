@@ -1,0 +1,73 @@
+{
+  "id": "DeepSeek-V4-Pro",
+  "chain": "hc",
+  "layers": 61,
+  "blocks": [
+    {
+      "repeat": 2,
+      "parts": [
+        [
+          "SWA",
+          1
+        ]
+      ]
+    },
+    {
+      "repeat": 29,
+      "parts": [
+        [
+          "C4A",
+          1
+        ],
+        [
+          "C128A",
+          1
+        ]
+      ]
+    },
+    {
+      "repeat": 1,
+      "parts": [
+        [
+          "C4A",
+          1
+        ]
+      ]
+    }
+  ],
+  "typeHints": {
+    "SWA": [
+      "SparseAttention",
+      "FlashAttentionScore",
+      "FlashAttn",
+      "PagedAttention",
+      "Fmha",
+      "Attn"
+    ],
+    "C4A": [
+      "C4A",
+      "C4",
+      "FusedAttention",
+      "Mla",
+      "DecodeAttn",
+      "LightningIndexer",
+      "VllmQuantLightningIndexer"
+    ],
+    "C128A": [
+      "C128A",
+      "C128",
+      "FusedAttention",
+      "Mla",
+      "DecodeAttn",
+      "Compressor"
+    ],
+    "MoE": [
+      "Moe",
+      "MoE",
+      "MegaMoe",
+      "Experts",
+      "GatedFFN",
+      "FFN"
+    ]
+  }
+}

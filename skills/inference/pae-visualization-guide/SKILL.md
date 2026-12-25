@@ -1,6 +1,6 @@
 ---
 name: pae-visualization-guide
-description: 当用户想打开、查看或使用 PAE AI 负载分析平台的可视化界面，或询问热算子、显存、调度、Host、模型结构页面入口时使用。
+description: 当用户想打开、查看或使用 PAE AI 负载分析平台的可视化界面，或按问题生成对应的离线 HTML 分析页时使用。
 ---
 
 # PAE 可视化界面导航
@@ -42,8 +42,15 @@ description: 当用户想打开、查看或使用 PAE AI 负载分析平台的�
 ## 与编码 Agent 的分工
 
 - 需要人看图表、检查页面、手动挂载数据时，使用可视化界面。
+- 需要按问题生成单文件、离线、可交互的 HTML 分析页时，按模块只加载一个生成 Skill：
+  - 显存 / KV Cache：`pae-html-calculator`
+  - AI 负载 / Profiling：`pae-html-workload`
+  - Host 线程调度：`pae-html-host`
+  - 模型算子路径：`pae-html-model-structure`
+  - vLLM 调度仿真：`pae-html-scheduler`
+  - 社区日报 / 使用指南：`pae-html-community-guide`
+- 先按用户意图选择一个模块，再读取该 Skill 的轻量索引或单个模型/数据条目；禁止一次性加载所有模块模板、结构 JSON 或大体积 vendor 源码。
 - 页面右侧助手用于页面内问答，依赖平台后端配置；编码 Agent 不等于页面右侧助手。
 - 需要编码 Agent 参与平台扩展、代码评审、上下文记忆检查时，继续使用对应的平台 Skill。
 - 需要本地脚本计算且不需要图形界面时，使用 `pae-local-tools` 和主项目的 `tools/pae-local/`。
-- 用户要按某个问题生成一个可离线打开的计算器 HTML 时，使用 `pae-html-calculator`，不要启动原可视化平台。
 - 用户没有提供数据时，先指导其打开界面并挂载数据；不要为了回答而编造数字。

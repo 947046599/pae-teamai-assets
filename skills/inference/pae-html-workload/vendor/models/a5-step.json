@@ -1,0 +1,53 @@
+{
+  "id": "A5-Step",
+  "chain": "step",
+  "layers": 47,
+  "blocks": [
+    {
+      "repeat": 11,
+      "parts": [
+        [
+          "DSA",
+          3
+        ],
+        [
+          "SFA",
+          1
+        ]
+      ]
+    },
+    {
+      "repeat": 3,
+      "parts": [
+        [
+          "DSA",
+          1
+        ]
+      ]
+    }
+  ],
+  "unitForm": "pair",
+  "typeHints": {
+    "DSA": [
+      "FusedInferAttentionScore"
+    ],
+    "SFA": [
+      "sparse_attn_prefill",
+      "indexer_qkz",
+      "csa_prefill",
+      "indexer_logits"
+    ],
+    "FFN": [
+      "swiglustep",
+      "MatMulV3"
+    ],
+    "MoE": [
+      "MoeGatingTopK",
+      "MoeInitRoutingV3",
+      "GroupedMatmul",
+      "MoeTokenUnpermute",
+      "MoeFinalizeRouting",
+      "DynamicMxQuant"
+    ]
+  }
+}

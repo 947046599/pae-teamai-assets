@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "vendor": "vendor/demo-data.js",
+      "source": "frontend/vllm-scheduler/demo-data.js",
+      "sha256": "f556c54d64c7a73054183d075731fd98923002242e25e4431b95875e16c1e947",
+      "bytes": 258292
+    },
+    {
+      "vendor": "vendor/parser.js",
+      "source": "frontend/vllm-scheduler/js/parser.js",
+      "sha256": "cdb32c41554bb5c4760dbb0e94e6c32df37e440cbaf5ce174158dd3392b2a309",
+      "bytes": 43211
+    },
+    {
+      "vendor": "vendor/engine.js",
+      "source": "frontend/vllm-scheduler/js/engine.js",
+      "sha256": "be7787b088de386f5781a987a7dd345e34b2b5a102ca81d37b57c625b325df0e",
+      "bytes": 38326
+    },
+    {
+      "vendor": "vendor/charts.js",
+      "source": "frontend/vllm-scheduler/js/charts.js",
+      "sha256": "52bb8b638c10dff8803531ce12704e0a5e07ea4409d536c45fb1fb89cf61a17a",
+      "bytes": 11267
+    },
+    {
+      "vendor": "vendor/app.js",
+      "source": "frontend/vllm-scheduler/js/app.js",
+      "sha256": "c52d4b9e286e167fc859c8c073d92fc9f07ce0a7f7fe74907a9902a08669f586",
+      "bytes": 89255
+    },
+    {
+      "vendor": "vendor/query-bridge.js",
+      "source": "frontend/query/vllm_scheduler.js",
+      "sha256": "b4ed4b9efea721439d7bf4c1283dc0f3c3862154b61b3e77477cde7056992288",
+      "bytes": 2236
+    }
+  ],
+  "template": {
+    "file": "templates/scheduler.html",
+    "source": "frontend/vllm-scheduler/index.html",
+    "transformed": true
+  }
+}

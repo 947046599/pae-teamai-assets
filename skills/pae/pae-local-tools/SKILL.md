@@ -36,4 +36,4 @@ node tools/pae-local/cli.mjs models
 - KV 缺少 checkpoint 实测权重时可使用内置 catalog 权重推导，结果中会注明 `weight_source`；需要精确预算时应传入 `checkpoint_weight_gb_per_npu`。
 - 模型仍可能收到工具输出的聚合数字；涉及敏感数据时先确认团队策略。
 
-如果用户需要图表、挂载目录或交互式调参，而不是命令行结果，使用 `pae-visualization-guide` 引导其进入可视化界面。
+如果用户需要在线页面、挂载目录或交互式调参，使用 `pae-visualization-guide`；如果用户要交付可离线打开的单文件图表或报告，按模块选择对应的 `pae-html-*` Skill，不要把全部页面模板一次加载进上下文。

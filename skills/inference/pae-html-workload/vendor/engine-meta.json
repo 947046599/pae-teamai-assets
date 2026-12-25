@@ -1,0 +1,62 @@
+{
+  "schema": "pae-workload-engine-meta/v1",
+  "engineVersion": 32,
+  "source": {
+    "workloadDir": "frontend/workload-analysis",
+    "indexSha256": "2dcd9b11fca5592caf95a9d763d2afa4875c4dd6f40d7a66c12dee2fffcbd8b7",
+    "modelsSha256": "a82bfce208b59ca64e4cf4ad5488ee8783366afc8f22fe89539cf3ab479cd723",
+    "uiSha256": "8007fe248c566cec4a1764588c5930d820ae1c977452a5d56ae5b58a7d03d16b",
+    "files": [
+      {
+        "path": "js/util.js",
+        "sha256": "14542fc0447e2eb0ee2bb16b5cb220eeae8f35ff393f74b39e6a2f00fd7caef0",
+        "bytes": 4463
+      },
+      {
+        "path": "js/csv.js",
+        "sha256": "a3ea8e98c7332942e9820eb7af7f159a9c61fd90472b14849e19c3fcdba6c8eb",
+        "bytes": 6056
+      },
+      {
+        "path": "js/scanner.js",
+        "sha256": "28bf0de0de97aae715e14eb01b220e7fcd0b3f24db17c4dc79a4010dc4f99e4a",
+        "bytes": 12313
+      },
+      {
+        "path": "js/structure-path.js",
+        "sha256": "96882a26d261e7123b22d8353b03e2dd7772daa89f781583e9b6170d53e9939e",
+        "bytes": 577205
+      },
+      {
+        "path": "js/layer-repeat.js",
+        "sha256": "05df11c89c31b7f44c520782419f6b30be7557290bf8f5909dabf407e58ff445",
+        "bytes": 13823
+      },
+      {
+        "path": "js/seg.js",
+        "sha256": "b911388ce95e0da65e2c4b1fc41b0130c10dea27029a2f125090b05a4102d35e",
+        "bytes": 110044
+      },
+      {
+        "path": "js/stats.js",
+        "sha256": "5e4e2d2c0d2e0a677e68f089df8f979048a81debda97b43c7e171b00bda79505",
+        "bytes": 8408
+      },
+      {
+        "path": "js/dataset.js",
+        "sha256": "897ade18eeb7234c18e9a2ced9e6a9ea192c5a63d4687933c4f5e054d880dc0f",
+        "bytes": 65938
+      },
+      {
+        "path": "js/parse.worker.js",
+        "sha256": "171ddf9c132b7aaf91f3e41c64d360c69cfea14916fd8cd145c46614063f5252",
+        "bytes": 5849
+      }
+    ]
+  },
+  "output": {
+    "engineBundleSha256": "5360788c92a4d4f806167ec487b8a774d871e26d77cb2db11f17eeb0323fac99",
+    "styleSha256": "c68dec3bbab55a620e6f436289c5f00abe5daf7ce4fd1cba52fced3bf30884a5",
+    "templateSha256": "e0be54fb5606b6b1b1b0339ed944323560f517e83716ad24f27a79136b0fc932"
+  }
+}

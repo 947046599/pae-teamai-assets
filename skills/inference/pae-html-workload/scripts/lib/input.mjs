@@ -1,0 +1,431 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { inspectZip } from './zip.mjs';
+
+function isPlainObject(value) {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function csvCell(value) {
+  if (value === null || value === undefined) return '';
+  const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+  if (/[",\r\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
+  return text;
+}
+
+function columnsOfRows(rows) {
+  const columns = [];
+  const seen = new Set();
+  for (const row of rows) {
+    if (!isPlainObject(row)) continue;
+    for (const key of Object.keys(row)) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+      columns.push(key);
+    }
+  }
+  return columns;
+}
+
+function arraysEqual(a, b) {
+  return a.length === b.length && a.every((value, index) => String(value) === String(b[index]));
+}
+
+export function rowsToCsv(rows, columns) {
+  if (!Array.isArray(rows) || !rows.length) throw new Error('rows 必须是非空数组');
+  let header = Array.isArray(columns) ? columns.map(String) : null;
+  let dataRows = rows;
+  if (isPlainObject(rows[0])) {
+    header = header || columnsOfRows(rows);
+    dataRows = rows.map((row) => header.map((key) => row[key]));
+  } else if (Array.isArray(rows[0])) {
+    const first = rows[0].map(String);
+    if (header && arraysEqual(first, header)) {
+      dataRows = rows.slice(1);
+    } else if (!header) {
+      const hasName = first.some((value) => value.trim().toLowerCase() === 'name');
+      if (!hasName) {
+        throw new Error('二维 rows 缺少 columns，且首行未包含 Name 表头');
+      }
+      header = first;
+      dataRows = rows.slice(1);
+    }
+  } else {
+    throw new Error('rows 仅支持对象数组或二维数组');
+  }
+  if (!header || !header.length) throw new Error('无法从 rows 推导列名');
+  const lines = [header.map(csvCell).join(',')];
+  for (const row of dataRows) {
+    if (Array.isArray(row)) {
+      lines.push(header.map((_, index) => csvCell(row[index])).join(','));
+    } else if (isPlainObject(row)) {
+      lines.push(header.map((key) => csvCell(row[key])).join(','));
+    } else {
+      throw new Error('rows 中混入了不支持的条目类型');
+    }
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+function rankCsv(raw, index) {
+  if (typeof raw.csv === 'string') return raw.csv;
+  if (typeof raw.text === 'string') return raw.text;
+  if (typeof raw.content === 'string') return raw.content;
+  if (Array.isArray(raw.rows)) return rowsToCsv(raw.rows, raw.columns);
+  if (raw.data && Array.isArray(raw.data.rows)) {
+    return rowsToCsv(raw.data.rows, raw.data.columns || raw.columns);
+  }
+  throw new Error(`第 ${index + 1} 个 rank 缺少 csv/text/rows`);
+}
+
+function rankCoordinates(raw, scanner) {
+  const parsed = scanner.parseRankName(raw.dir || raw.name || raw.key) || {};
+  const value = (key) => {
+    const n = Number(raw[key]);
+    return Number.isFinite(n) ? n : (parsed[key] || 0);
+  };
+  return {
+    dp: value('dp'),
+    pp: value('pp'),
+    tp: value('tp'),
+    dcp: value('dcp'),
+    ep: value('ep'),
+    rn: value('rn'),
+  };
+}
+
+function uniqueKey(candidate, seen) {
+  let key = String(candidate || '').trim() || 'rank';
+  if (!seen.has(key)) {
+    seen.add(key);
+    return key;
+  }
+  let suffix = 2;
+  while (seen.has(`${key}-${suffix}`)) suffix += 1;
+  key = `${key}-${suffix}`;
+  seen.add(key);
+  return key;
+}
+
+function normalizeRanks(rawRanks, options, scanner, defaultName) {
+  if (!Array.isArray(rawRanks) || !rawRanks.length) throw new Error('ranks 必须是非空数组');
+  const seen = new Set();
+  return rawRanks.map((raw, index) => {
+    if (!isPlainObject(raw)) throw new Error(`第 ${index + 1} 个 rank 不是对象`);
+    const dir = String(raw.dir || raw.name || raw.key || `rank-${index + 1}`);
+    const key = uniqueKey(raw.key || dir, seen);
+    const coordinates = rankCoordinates({ ...raw, dir }, scanner);
+    if (raw.error) {
+      return {
+        key,
+        dir,
+        ...coordinates,
+        error: String(raw.error),
+      };
+    }
+    return {
+      key,
+      dir,
+      ...coordinates,
+      csv: rankCsv(raw, index),
+    };
+  });
+}
+
+function normalizeJsonPayload(data, options, scanner, fallbackName) {
+  if (Array.isArray(data)) {
+    const csv = rowsToCsv(data, options.columns);
+    return {
+      title: options.title || fallbackName || '离线负载分析',
+      name: options.name || fallbackName || '离线负载分析',
+      form: 'whole',
+      ranks: [
+        {
+          key: options.rank || 'rank-1',
+          dir: options.rank || fallbackName || 'rank-1',
+          dp: 0,
+          pp: 0,
+          tp: 0,
+          dcp: 0,
+          ep: 0,
+          rn: 0,
+          csv,
+        },
+      ],
+    };
+  }
+  if (!isPlainObject(data)) throw new Error('JSON 输入必须是对象或行数组');
+
+  if (Array.isArray(data.ranks)) {
+    const ranks = normalizeRanks(data.ranks, options, scanner, fallbackName);
+    const form = data.form === 'run' ? 'run' : (data.form === 'whole' ? 'whole' : (ranks.length > 1 ? 'run' : 'whole'));
+    return {
+      title: options.title || data.title || data.name || fallbackName || '离线负载分析',
+      name: options.name || data.name || fallbackName || '离线负载分析',
+      form,
+      ranks,
+    };
+  }
+
+  let csv = null;
+  if (typeof data.csv === 'string') csv = data.csv;
+  else if (typeof data.text === 'string') csv = data.text;
+  else if (typeof data.content === 'string') csv = data.content;
+  else if (Array.isArray(data.rows)) csv = rowsToCsv(data.rows, data.columns);
+  if (csv === null) {
+    throw new Error('JSON 需要包含 ranks、csv/text/content 或 rows');
+  }
+  const rankName = options.rank || data.rankKey || data.dir || fallbackName || 'rank-1';
+  return {
+    title: options.title || data.title || data.name || fallbackName || '离线负载分析',
+    name: options.name || data.name || fallbackName || '离线负载分析',
+    form: 'whole',
+    ranks: [
+      {
+        key: String(rankName),
+        dir: String(data.dir || rankName),
+        ...rankCoordinates(data, scanner),
+        csv,
+      },
+    ],
+  };
+}
+
+function zipGroups(zip) {
+  const groups = new Map();
+  for (const entry of zip.entries) {
+    const parts = entry.name.split('/').filter(Boolean);
+    const ascendIndex = parts.indexOf('ASCEND_PROFILER_OUTPUT');
+    if (ascendIndex < 0) continue;
+    const prefixParts = parts.slice(0, ascendIndex);
+    const prefix = prefixParts.join('/');
+    const groupKey = `${prefix}|ASCEND_PROFILER_OUTPUT`;
+    if (!groups.has(groupKey)) {
+      groups.set(groupKey, {
+        prefix,
+        dirName: prefixParts[prefixParts.length - 1] || 'profiler',
+        files: [],
+        fileEntries: new Map(),
+      });
+    }
+    if (ascendIndex === parts.length - 2 && !entry.isDirectory) {
+      const group = groups.get(groupKey);
+      group.files.push(parts[parts.length - 1]);
+      group.fileEntries.set(parts[parts.length - 1], entry);
+    }
+  }
+  return [...groups.values()].sort((a, b) => a.prefix.localeCompare(b.prefix));
+}
+
+function rankFromZipGroup(group, scanner) {
+  const rankInfo = scanner.parseRankName(group.dirName) || {};
+  return {
+    key: group.prefix || group.dirName,
+    dir: group.dirName,
+    dp: rankInfo.dp || 0,
+    pp: rankInfo.pp || 0,
+    tp: rankInfo.tp || 0,
+    dcp: rankInfo.dcp || 0,
+    ep: rankInfo.ep || 0,
+    rn: rankInfo.rn || 0,
+    kernel: scanner.pickKernelName(group.files),
+  };
+}
+
+function zipRankMatches(candidate, selector, index) {
+  const value = String(selector);
+  if (value === `#${index + 1}` || value === String(index + 1)) return true;
+  if (value === candidate.key || value === candidate.dir) return true;
+  return value === String(candidate.rn) && candidate.rn > 0;
+}
+
+function loadZipInput(buffer, options, scanner, fallbackName) {
+  const zip = inspectZip(buffer);
+  const groups = zipGroups(zip);
+  if (!groups.length) {
+    throw new Error('ZIP 中缺少 ASCEND_PROFILER_OUTPUT，无法识别 Profiling 数据');
+  }
+  const candidates = groups.map((group) => {
+    const rank = rankFromZipGroup(group, scanner);
+    return {
+      ...rank,
+      error: rank.kernel ? null : scanner.ERR_MSG.noKernelCsv,
+      group,
+    };
+  });
+  let selected = candidates;
+  let form = candidates.length > 1 ? 'run' : 'whole';
+  if (options.rank) {
+    selected = candidates.filter((candidate, index) => zipRankMatches(candidate, options.rank, index));
+    if (!selected.length) {
+      throw new Error(
+        `未找到 rank "${options.rank}"，可选值: ${candidates.map((item) => item.key).join(', ')}`,
+      );
+    }
+    form = 'whole';
+  }
+  if (form === 'whole' && selected[0].error) {
+    throw new Error(`${selected[0].dir}: ${selected[0].error}`);
+  }
+  const seen = new Set();
+  const ranks = selected.map((candidate) => {
+    const key = uniqueKey(candidate.key, seen);
+    const base = {
+      key,
+      dir: candidate.dir,
+      dp: candidate.dp,
+      pp: candidate.pp,
+      tp: candidate.tp,
+      dcp: candidate.dcp,
+      ep: candidate.ep,
+      rn: candidate.rn,
+    };
+    if (candidate.error) return { ...base, error: candidate.error };
+    const bytes = zip.readEntry(candidate.group.fileEntries.get(candidate.kernel));
+    return { ...base, csv: new TextDecoder('utf-8').decode(bytes) };
+  });
+  return {
+    title: options.title || options.name || fallbackName || '离线负载分析',
+    name: options.name || fallbackName || '离线负载分析',
+    form,
+    ranks,
+  };
+}
+
+function readUtf8(filePath) {
+  let text;
+  try {
+    text = fs.readFileSync(filePath, 'utf8');
+  } catch (error) {
+    throw new Error(`无法读取输入文件: ${path.basename(filePath)}`, { cause: error });
+  }
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  return text;
+}
+
+function parseJsonFile(filePath) {
+  const text = readUtf8(filePath);
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error(`输入 JSON 无法解析: ${path.basename(filePath)}`, { cause: error });
+  }
+}
+
+function loadBuffer(filePath) {
+  try {
+    return fs.readFileSync(filePath);
+  } catch (error) {
+    throw new Error(`无法读取输入文件: ${path.basename(filePath)}`, { cause: error });
+  }
+}
+
+function detectKind(filePath, buffer) {
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === '.zip') return 'zip';
+  if (ext === '.json') return 'json';
+  if (ext === '.csv') return 'csv';
+  if (buffer.length >= 4 && buffer.readUInt32LE(0) === 0x04034b50) return 'zip';
+  const head = buffer.subarray(0, Math.min(buffer.length, 64)).toString('utf8').trimStart();
+  if (head.startsWith('{') || head.startsWith('[')) return 'json';
+  return 'csv';
+}
+
+export function readInputFile(filePath, options, scanner) {
+  const buffer = loadBuffer(filePath);
+  const kind = detectKind(filePath, buffer);
+  const fallbackName = path.basename(filePath, path.extname(filePath));
+  let normalized;
+  if (kind === 'zip') {
+    normalized = loadZipInput(buffer, options, scanner, fallbackName);
+  } else if (kind === 'json') {
+    let data;
+    try {
+      data = JSON.parse(buffer.toString('utf8').replace(/^\uFEFF/, ''));
+    } catch (error) {
+      throw new Error(`输入 JSON 无法解析: ${path.basename(filePath)}`, { cause: error });
+    }
+    normalized = normalizeJsonPayload(data, options, scanner, fallbackName);
+  } else {
+    const csv = buffer.toString('utf8').replace(/^\uFEFF/, '');
+    const rankName = options.rank || fallbackName || 'rank-1';
+    normalized = {
+      title: options.title || options.name || fallbackName || '离线负载分析',
+      name: options.name || fallbackName || '离线负载分析',
+      form: 'whole',
+      ranks: [
+        {
+          key: String(rankName),
+          dir: String(rankName),
+          dp: 0,
+          pp: 0,
+          tp: 0,
+          dcp: 0,
+          ep: 0,
+          rn: 0,
+          csv,
+        },
+      ],
+    };
+  }
+  return {
+    ...normalized,
+    source: {
+      kind,
+      file: path.basename(filePath),
+      bytes: buffer.length,
+    },
+  };
+}
+
+export function listInputRanks(filePath, options, scanner) {
+  const buffer = loadBuffer(filePath);
+  const kind = detectKind(filePath, buffer);
+  if (kind === 'zip') {
+    const zip = inspectZip(buffer);
+    const groups = zipGroups(zip);
+    if (!groups.length) throw new Error('ZIP 中缺少 ASCEND_PROFILER_OUTPUT');
+    return groups.map((group, index) => {
+      const info = rankFromZipGroup(group, scanner);
+      return {
+        index: index + 1,
+        ...info,
+        error: info.kernel ? null : scanner.ERR_MSG.noKernelCsv,
+      };
+    });
+  }
+  if (kind === 'json') {
+    const data = parseJsonFile(filePath);
+    const fallbackName = path.basename(filePath, path.extname(filePath));
+    const normalized = normalizeJsonPayload(data, options, scanner, fallbackName);
+    return normalized.ranks.map((rank, index) => ({
+      index: index + 1,
+      key: rank.key,
+      dir: rank.dir,
+      dp: rank.dp,
+      pp: rank.pp,
+      tp: rank.tp,
+      dcp: rank.dcp,
+      ep: rank.ep,
+      rn: rank.rn,
+      kernel: rank.error ? null : 'embedded-csv',
+      error: rank.error || null,
+    }));
+  }
+  const fallbackName = path.basename(filePath, path.extname(filePath));
+  return [
+    {
+      index: 1,
+      key: options.rank || fallbackName,
+      dir: options.rank || fallbackName,
+      dp: 0,
+      pp: 0,
+      tp: 0,
+      dcp: 0,
+      ep: 0,
+      rn: 0,
+      kernel: path.basename(filePath),
+      error: null,
+    },
+  ];
+}

@@ -1,0 +1,592 @@
+{
+  "markers": {
+    "layerStart": {
+      "kind": "exact",
+      "value": "HcPre"
+    },
+    "layerEnd": {
+      "kind": "exact",
+      "value": "HcPost"
+    },
+    "mainStart": {
+      "kind": "contains",
+      "value": "GeScalar_CastAiCore_Cast"
+    },
+    "mainEnd": {
+      "kind": "contains",
+      "value": "ArgMaxV2AiCore_ArgMaxV2"
+    },
+    "mainEndAlt": {
+      "kind": "contains",
+      "value": "ArgMax"
+    },
+    "slotMap": {
+      "kind": "contains",
+      "value": "_compute_slot_mapping_kernel"
+    },
+    "hc": {
+      "preStart": {
+        "kind": "contains",
+        "value": "IndexAiCore_Index"
+      },
+      "indexer": {
+        "kind": "contains",
+        "value": "Indexer"
+      },
+      "compressor": {
+        "kind": "contains",
+        "value": "Compressor"
+      },
+      "sparseAttn": {
+        "kind": "contains",
+        "value": "SparseAttn"
+      },
+      "moeHints": [
+        "MegaMoE",
+        "MegaMoe",
+        "MoeGatingTopK",
+        "MoeTokenUnpermute",
+        "DispatchFFNCombine",
+        "Dispatch",
+        "Combine"
+      ],
+      "moeForms": {
+        "mega": [
+          "MegaMoE",
+          "MegaMoe"
+        ],
+        "unpermute": [
+          "MoeTokenUnpermute"
+        ],
+        "dispatchFfn": [
+          "DispatchFFNCombine"
+        ],
+        "dispatch": [
+          "Dispatch"
+        ],
+        "combine": [
+          "Combine"
+        ]
+      }
+    },
+    "glm": {
+      "slice": {
+        "kind": "contains",
+        "value": "Contiguous_Slice"
+      },
+      "norm": {
+        "kind": "contains",
+        "value": "RmsNorm",
+        "exclude": "AddRmsNorm"
+      },
+      "addNorm": {
+        "kind": "contains",
+        "value": "AddRmsNormBias"
+      },
+      "ffnStart": {
+        "kind": "contains",
+        "value": "AddRmsNorm",
+        "exclude": "AddRmsNormBias"
+      },
+      "attnEnd": {
+        "kind": "contains",
+        "value": "QuantBatchMatmulV3"
+      },
+      "tailEnd": {
+        "kind": "contains",
+        "value": "MatmulCommon_MatMulV2"
+      },
+      "indexer": {
+        "kind": "contains",
+        "value": "LightningIndex"
+      },
+      "sfa": {
+        "kind": "contains",
+        "value": "SparseFlashAttention"
+      },
+      "ffnHints": [
+        "QuantMatmul"
+      ],
+      "moeHints": [
+        "MoeGatingTopK",
+        "MoeInitRoutingCustom",
+        "MoeTokenUnpermute",
+        "DispatchFFNCombine",
+        "MegaMoE",
+        "Dispatch",
+        "Combine"
+      ],
+      "moeForms": {
+        "mega": [
+          "MegaMoE",
+          "MegaMoe"
+        ],
+        "unpermute": [
+          "MoeTokenUnpermute"
+        ],
+        "dispatchFfn": [
+          "DispatchFFNCombine"
+        ],
+        "dispatch": [
+          "Dispatch"
+        ],
+        "combine": [
+          "Combine"
+        ]
+      }
+    },
+    "qwen": {
+      "gemma": {
+        "kind": "contains",
+        "value": "GemmaRmsNorm"
+      },
+      "addNorm": {
+        "kind": "contains",
+        "value": "AddRmsNormBias"
+      },
+      "faHint": {
+        "kind": "contains",
+        "value": "FusedInferAttentionScore"
+      },
+      "slotMap": {
+        "kind": "contains",
+        "value": "_compute_slot_mapping_kernel"
+      },
+      "laHints": [
+        "ChunkGatedDelta",
+        "ChunkGateDelta",
+        "GatedDelta",
+        "CausalConv1D",
+        "CausalConv1d",
+        "Conv1D",
+        "Conv1d",
+        "GdnUpdate",
+        "fused_gdn_gating",
+        "recompute_w_u_fwd"
+      ],
+      "ffnHints": [
+        "SwiGLU",
+        "SwiGlu",
+        "Swiglu",
+        "QuantMatmul",
+        "QuantBatchMatmul",
+        "MatMulV2",
+        "MatmulCommon"
+      ],
+      "moeHints": [
+        "MoeGatingTopK",
+        "MoeTokenUnpermute",
+        "DispatchFFNCombine",
+        "MegaMoE",
+        "Dispatch",
+        "Combine"
+      ]
+    },
+    "mm3": {
+      "gemma": {
+        "kind": "contains",
+        "value": "GemmaRmsNorm"
+      },
+      "addNorm": {
+        "kind": "contains",
+        "value": "AddRmsNormBias"
+      },
+      "faHint": {
+        "kind": "contains",
+        "value": "FusedInferAttentionScore"
+      },
+      "saHints": [
+        "split_qkv_rmsnorm_rope",
+        "MsaIndexScore",
+        "SparseAttentionScore"
+      ],
+      "moeHints": [
+        "MoeGatingTopK",
+        "MoeTokenUnpermute",
+        "DispatchFFNCombine",
+        "MegaMoE",
+        "Dispatch",
+        "Combine"
+      ]
+    },
+    "step": {
+      "fused": {
+        "kind": "contains",
+        "value": "fused_add_rms_norm_cast"
+      },
+      "rope": {
+        "kind": "contains",
+        "value": "split_qkv_norm_rope_192"
+      },
+      "dsaAttn": {
+        "kind": "contains",
+        "value": "FusedInferAttentionScore"
+      },
+      "sfaAttn": {
+        "kind": "contains",
+        "value": "sparse_attn_prefill"
+      },
+      "sfaHints": [
+        "indexer_qkz",
+        "csa_prefill",
+        "indexer_logits",
+        "sparse_attn_prefill"
+      ],
+      "ffnHints": [
+        "swiglustep"
+      ],
+      "moeHints": [
+        "MoeGatingTopK",
+        "MoeInitRoutingV3",
+        "GroupedMatmul",
+        "MoeTokenUnpermute",
+        "MoeFinalizeRouting",
+        "DynamicMxQuant"
+      ],
+      "moeForms": {
+        "mega": [
+          "MegaMoE",
+          "MegaMoe"
+        ],
+        "unpermute": [
+          "MoeTokenUnpermute",
+          "MoeFinalizeRouting"
+        ],
+        "dispatchFfn": [
+          "DispatchFFNCombine"
+        ],
+        "dispatch": [
+          "Dispatch"
+        ],
+        "combine": [
+          "Combine"
+        ]
+      }
+    }
+  },
+  "splitProfile": {
+    "chunkCut": "slotMap",
+    "K1": 2.5,
+    "K2": 100,
+    "shortWindowFrac": 0.3,
+    "samplingPassFrac": 0.5,
+    "phaseDurRatio": 5,
+    "decodeShapeDimMax": 16,
+    "ppStages": [
+      2,
+      3,
+      4,
+      6,
+      8,
+      16
+    ],
+    "ppSlack": 2,
+    "altClusterFactor": 2,
+    "exactTime": false
+  },
+  "phaseHints": {
+    "prefill": [
+      "ChunkGatedDeltaRule",
+      "ChunkFwdO",
+      "PromptFlashAttention",
+      "SparseFlashAttention",
+      "SparseAttnSharedkv",
+      "LightningIndexer",
+      "sparse_attn_prefill"
+    ],
+    "decode": [
+      "RecurrentGatedDeltaRule",
+      "PagedAttention"
+    ]
+  },
+  "headers": {
+    "kernel": {
+      "name": {
+        "exact": [
+          "Name"
+        ]
+      },
+      "type": {
+        "exact": [
+          "Type"
+        ]
+      },
+      "core": {
+        "exact": [
+          "Accelerator Core"
+        ],
+        "fuzzy": "acceleratorcore"
+      },
+      "stream": {
+        "exact": [
+          "Stream ID"
+        ],
+        "fuzzy": "stream"
+      },
+      "start": {
+        "exact": [
+          "Start Time(us)"
+        ],
+        "fuzzy": "starttime"
+      },
+      "dur": {
+        "exact": [
+          "Duration(us)"
+        ],
+        "fuzzy": "duration"
+      },
+      "wait": {
+        "exact": [
+          "Wait Time(us)"
+        ],
+        "fuzzy": "waittime"
+      },
+      "shapes": {
+        "exact": [
+          "Input Shapes"
+        ],
+        "fuzzy": "inputshapes"
+      }
+    }
+  },
+  "utilCols": {
+    "byKey": {
+      "aicore_time": {
+        "exact": [
+          "aicore_time(us)",
+          "aicore_time"
+        ]
+      },
+      "aic_mac_time": {
+        "exact": [
+          "aic_mac_time(us)",
+          "aic_mac_time"
+        ]
+      },
+      "aic_mac_ratio": {
+        "exact": [
+          "aic_mac_ratio"
+        ]
+      },
+      "aic_scalar_time": {
+        "exact": [
+          "aic_scalar_time(us)",
+          "aic_scalar_time"
+        ]
+      },
+      "aic_scalar_ratio": {
+        "exact": [
+          "aic_scalar_ratio"
+        ]
+      },
+      "aic_mte1_time": {
+        "exact": [
+          "aic_mte1_time(us)",
+          "aic_mte1_time"
+        ]
+      },
+      "aic_mte1_ratio": {
+        "exact": [
+          "aic_mte1_ratio"
+        ]
+      },
+      "aic_mte2_time": {
+        "exact": [
+          "aic_mte2_time(us)",
+          "aic_mte2_time"
+        ]
+      },
+      "aic_mte2_ratio": {
+        "exact": [
+          "aic_mte2_ratio"
+        ]
+      },
+      "aic_fixpipe_time": {
+        "exact": [
+          "aic_fixpipe_time(us)",
+          "aic_fixpipe_time"
+        ]
+      },
+      "aic_fixpipe_ratio": {
+        "exact": [
+          "aic_fixpipe_ratio"
+        ]
+      },
+      "aiv_time": {
+        "exact": [
+          "aiv_time(us)",
+          "aiv_time"
+        ]
+      },
+      "aiv_vec_time": {
+        "exact": [
+          "aiv_vec_time(us)",
+          "aiv_vec_time"
+        ]
+      },
+      "aiv_vec_ratio": {
+        "exact": [
+          "aiv_vec_ratio"
+        ]
+      },
+      "aiv_scalar_time": {
+        "exact": [
+          "aiv_scalar_time(us)",
+          "aiv_scalar_time"
+        ]
+      },
+      "aiv_scalar_ratio": {
+        "exact": [
+          "aiv_scalar_ratio"
+        ]
+      },
+      "aiv_mte2_time": {
+        "exact": [
+          "aiv_mte2_time(us)",
+          "aiv_mte2_time"
+        ]
+      },
+      "aiv_mte2_ratio": {
+        "exact": [
+          "aiv_mte2_ratio"
+        ]
+      },
+      "aiv_mte3_time": {
+        "exact": [
+          "aiv_mte3_time(us)",
+          "aiv_mte3_time"
+        ]
+      },
+      "aiv_mte3_ratio": {
+        "exact": [
+          "aiv_mte3_ratio"
+        ]
+      }
+    },
+    "tableCols": [
+      {
+        "key": "name",
+        "label": "Name",
+        "agg": "group"
+      },
+      {
+        "key": "shapes",
+        "label": "Input Shapes",
+        "agg": "group"
+      },
+      {
+        "key": "count",
+        "label": "Count",
+        "agg": "group"
+      },
+      {
+        "key": "durTotal",
+        "label": "Duration(us)(总)",
+        "agg": "group"
+      },
+      {
+        "key": "durAvg",
+        "label": "Duration(us)(平均)",
+        "agg": "group"
+      },
+      {
+        "key": "aic_mac_time",
+        "label": "aic_mac_time(us)",
+        "kind": "time"
+      },
+      {
+        "key": "aiv_time",
+        "label": "aiv_time(us)",
+        "kind": "time"
+      },
+      {
+        "key": "aic_mac_ratio",
+        "label": "aic_mac_ratio",
+        "kind": "ratio"
+      },
+      {
+        "key": "aic_scalar_ratio",
+        "label": "aic_scalar_ratio",
+        "kind": "ratio"
+      },
+      {
+        "key": "aic_mte1_ratio",
+        "label": "aic_mte1_ratio",
+        "kind": "ratio"
+      },
+      {
+        "key": "aic_mte2_ratio",
+        "label": "aic_mte2_ratio",
+        "kind": "ratio"
+      },
+      {
+        "key": "aic_fixpipe_ratio",
+        "label": "aic_fixpipe_ratio",
+        "kind": "ratio"
+      },
+      {
+        "key": "aiv_vec_ratio",
+        "label": "aiv_vec_ratio",
+        "kind": "ratio"
+      },
+      {
+        "key": "aiv_scalar_ratio",
+        "label": "aiv_scalar_ratio",
+        "kind": "ratio"
+      },
+      {
+        "key": "aiv_mte2_ratio",
+        "label": "aiv_mte2_ratio",
+        "kind": "ratio"
+      },
+      {
+        "key": "aiv_mte3_ratio",
+        "label": "aiv_mte3_ratio",
+        "kind": "ratio"
+      },
+      {
+        "key": "aic_scalar_time",
+        "label": "aic_scalar_time(us)",
+        "kind": "time"
+      },
+      {
+        "key": "aic_mte1_time",
+        "label": "aic_mte1_time(us)",
+        "kind": "time"
+      },
+      {
+        "key": "aic_mte2_time",
+        "label": "aic_mte2_time(us)",
+        "kind": "time"
+      },
+      {
+        "key": "aic_fixpipe_time",
+        "label": "aic_fixpipe_time(us)",
+        "kind": "time"
+      },
+      {
+        "key": "aiv_vec_time",
+        "label": "aiv_vec_time(us)",
+        "kind": "time"
+      },
+      {
+        "key": "aiv_scalar_time",
+        "label": "aiv_scalar_time(us)",
+        "kind": "time"
+      },
+      {
+        "key": "aiv_mte2_time",
+        "label": "aiv_mte2_time(us)",
+        "kind": "time"
+      },
+      {
+        "key": "aiv_mte3_time",
+        "label": "aiv_mte3_time(us)",
+        "kind": "time"
+      }
+    ]
+  },
+  "ui": {
+    "maxShapeLen": 300
+  }
+}

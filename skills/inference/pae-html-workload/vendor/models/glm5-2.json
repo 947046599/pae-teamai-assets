@@ -1,0 +1,60 @@
+{
+  "id": "GLM5.2",
+  "chain": "glm",
+  "layers": 78,
+  "blocks": [
+    {
+      "repeat": 3,
+      "parts": [
+        [
+          "DSA",
+          1
+        ]
+      ]
+    },
+    {
+      "repeat": 18,
+      "parts": [
+        [
+          "SFA",
+          3
+        ],
+        [
+          "DSA",
+          1
+        ]
+      ]
+    },
+    {
+      "repeat": 3,
+      "parts": [
+        [
+          "SFA",
+          1
+        ]
+      ]
+    }
+  ],
+  "unitForm": "pair",
+  "leadingSingles": 3,
+  "preIndex": true,
+  "typeHints": {
+    "DSA": [
+      "LightningIndex"
+    ],
+    "SFA": [
+      "SparseFlashAttention"
+    ],
+    "FFN": [
+      "QuantMatmul"
+    ],
+    "MoE": [
+      "MoeGatingTopK",
+      "MoeInitRoutingCustom",
+      "MoeTokenUnpermute",
+      "DispatchFFNCombine",
+      "MegaMoE",
+      "Experts"
+    ]
+  }
+}

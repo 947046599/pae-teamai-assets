@@ -80,7 +80,8 @@
       "router_aux_loss_coef": 0.001,
       "transformers_version": "4.51.0",
       "use_cache": true,
-      "use_sliding_window": false
+      "use_sliding_window": false,
+      "quantize": "w8a8_dynamic"
     },
     "weight_full_gb": 29.120400622487068,
     "checkpoint_weight_gb_per_npu": null,

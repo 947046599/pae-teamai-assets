@@ -68,7 +68,7 @@
       "use_cache": true,
       "use_sliding_window": false,
       "vocab_size": 152064,
-      "transformers_version": "4.40.1",
+      "transformers_version": "4.43.1",
       "use_mrope": false
     },
     "weight_full_gb": 14.18522734940052,

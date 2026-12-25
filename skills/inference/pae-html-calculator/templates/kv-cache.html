@@ -109,7 +109,11 @@ __PAE_KV_STYLE__
       const ENGINE = window.PAEKV;
       const SPEC = BOOTSTRAP.spec;
       const META = BOOTSTRAP.meta;
-      const SOURCE = { preset: SPEC.preset || undefined, config: SPEC.config || undefined };
+      const SOURCE = {
+        preset: SPEC.preset || undefined,
+        config: SPEC.config || undefined,
+        weightProfile: SPEC.weightProfile || undefined
+      };
 
       const CONTROL_DEFS = {
         device_type: { label: '芯片选择', type: 'select', options: ['A2', 'A3', '950DT', '950PR', 'A5-DT', 'A5-PR'] },
@@ -127,13 +131,14 @@ __PAE_KV_STYLE__
         num_speculative_tokens: { label: 'spec tokens', type: 'number', min: 0, step: 1 },
         kv_cache_dtype: { label: 'KV 缓存精度', type: 'select', options: ['auto', 'bf16', 'fp8', 'int8'] },
         block_size: { label: 'block_size', type: 'number', min: 1, step: 16 },
-        checkpoint_weight_gb_per_npu: { label: '每卡权重 GiB', type: 'number', min: 0, step: 0.001, hint: '留空时由 catalog 推导 weight_source' },
+        enable_dsa_cp: { label: 'DSA CP', type: 'select', options: ['true', 'false'] },
+        checkpoint_weight_gb_per_npu: { label: '每卡权重 GiB', type: 'number', min: 0, step: 0.001, hint: '未手动修改时按 checkpoint 摘要动态重切片' },
       };
 
       const GROUP_DEFS = [
         { id: 'form-device', legend: '芯片设置', keys: ['device_type', 'num_npus'] },
         { id: 'form-parallel', legend: '并行策略', keys: ['tp', 'dp', 'pp', 'ep'] },
-        { id: 'form-runtime', legend: '服务参数', keys: ['max_model_len', 'max_num_seqs', 'max_num_batched_tokens', 'gpu_memory_utilization', 'num_speculative_tokens', 'kv_cache_dtype', 'block_size'] },
+        { id: 'form-runtime', legend: '服务参数', keys: ['max_model_len', 'max_num_seqs', 'max_num_batched_tokens', 'gpu_memory_utilization', 'num_speculative_tokens', 'kv_cache_dtype', 'block_size', 'enable_dsa_cp'] },
         { id: 'form-load', legend: '负载参数', keys: ['input_len', 'output_len'] },
         { id: 'form-kvrt', legend: '运行时与权重', keys: ['checkpoint_weight_gb_per_npu'] },
       ];
@@ -234,6 +239,9 @@ __PAE_KV_STYLE__
         control.id = 'pae-field-' + key;
         control.name = key;
         control.dataset.key = key;
+        const markTouched = function () { control.dataset.touched = '1'; };
+        control.addEventListener('input', markTouched);
+        control.addEventListener('change', markTouched);
         field.appendChild(control);
         if (def.hint) {
           const hint = document.createElement('div');
@@ -273,7 +281,15 @@ __PAE_KV_STYLE__
           const key = control.dataset.key;
           const def = CONTROL_DEFS[key];
           if (!def) continue;
+          if (control.dataset.touched !== '1'
+              && !Object.prototype.hasOwnProperty.call(currentOverrides, key)) {
+            continue;
+          }
           const raw = String(control.value == null ? '' : control.value).trim();
+          if (key === 'enable_dsa_cp') {
+            overrides[key] = raw === 'false' ? false : (raw === 'true' ? true : null);
+            continue;
+          }
           if (def.type === 'select') overrides[key] = raw || null;
           else if (!raw) overrides[key] = null;
           else {
@@ -543,6 +559,22 @@ __PAE_KV_STYLE__
         bar.textContent = message;
       }
 
+      function syncAutoWeightControl(result) {
+        const control = document.getElementById('pae-field-checkpoint_weight_gb_per_npu');
+        if (!control) return;
+        const explicit = Object.prototype.hasOwnProperty.call(
+          currentOverrides, 'checkpoint_weight_gb_per_npu'
+        ) && currentOverrides.checkpoint_weight_gb_per_npu != null
+          && currentOverrides.checkpoint_weight_gb_per_npu !== '';
+        if (explicit) return;
+        if (control.dataset.touched === '1'
+            && document.activeElement === control) return;
+        const value = Number(result && result.result && result.result.gib
+          && result.result.gib.weight_per_rank);
+        if (!Number.isFinite(value) || value <= 0) return;
+        control.value = String(Number(value.toFixed(3)));
+      }
+
       function render(result) {
         const bar = document.getElementById('error-bar');
         if (!result || !result.ok) {
@@ -560,10 +592,16 @@ __PAE_KV_STYLE__
         renderConcurrency(data, result);
         renderAssumptions(data, result);
         renderWarnings(data);
+        syncAutoWeightControl(result);
       }
 
       function evaluateNow() {
-        render(ENGINE.evaluate({ preset: SOURCE.preset, config: SOURCE.config, overrides: currentOverrides }));
+        render(ENGINE.evaluate({
+          preset: SOURCE.preset,
+          config: SOURCE.config,
+          weightProfile: SOURCE.weightProfile,
+          overrides: currentOverrides
+        }));
       }
 
       function scheduleRecalc() {
@@ -615,7 +653,12 @@ __PAE_KV_STYLE__
       });
       document.getElementById('btn-reset').addEventListener('click', resetControls);
       document.getElementById('btn-download').addEventListener('click', downloadJson);
-      const initial = ENGINE.evaluate({ preset: SOURCE.preset, config: SOURCE.config, overrides: currentOverrides });
+      const initial = ENGINE.evaluate({
+        preset: SOURCE.preset,
+        config: SOURCE.config,
+        weightProfile: SOURCE.weightProfile,
+        overrides: currentOverrides
+      });
       render(initial && initial.ok ? initial : BOOTSTRAP.initialResult);
     })();
   </script>

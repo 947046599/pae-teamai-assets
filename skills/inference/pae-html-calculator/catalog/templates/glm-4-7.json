@@ -67,7 +67,26 @@
       "attention_bias": true,
       "n_group": 1,
       "topk_group": 1,
-      "_typ": "glm4_moe"
+      "_typ": "glm4_moe",
+      "attention_dropout": 0,
+      "pad_token_id": 151329,
+      "eos_token_id": [
+        151329,
+        151336,
+        151338
+      ],
+      "hidden_act": "silu",
+      "partial_rotary_factor": 0.5,
+      "initializer_range": 0.02,
+      "norm_topk_prob": true,
+      "routed_scaling_factor": 2.5,
+      "rms_norm_eps": 0.00001,
+      "rope_scaling": null,
+      "rope_theta": 1000000,
+      "transformers_version": "4.54.0",
+      "use_cache": true,
+      "use_qk_norm": true,
+      "quantize": "w8a8_dynamic"
     },
     "weight_full_gb": 336.12139589339495,
     "checkpoint_weight_gb_per_npu": null,

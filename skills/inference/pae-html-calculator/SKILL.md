@@ -14,7 +14,7 @@ description: 当用户要求生成 KV Cache 等可离线运行的单文件 HTML 
 - 所有计算必须调用本 Skill 的 `vendor/kv-engine.bundle.js`。
 - 页面样式必须使用 `vendor/kv-style.css`（来自原 `frontend/kv-calculator/assets/style.css`），不要另写一套主题。
 - 页面必须保留原图表：显存构成环形图、KV Cache block 分配图、P 节点阶段占用柱状图、输入长度与最大并发趋势折线图，以及 P/D 页签。
-- 模型默认值必须来自 `catalog/templates/<id>.json`。模板已经按原网站“模型 + 默认权重变体 + 表单初始化”生成，禁止凭印象补默认参数。
+- 模型默认值必须来自 `catalog/templates/<id>.json`。模板已经按原网站“模型 + 默认权重变体 + 线上 config.json + 表单初始化”生成，禁止凭印象补默认参数。
 - 不依赖 npm、Docker、后端服务或外网；生成的 HTML 必须能离线打开。
 - 引擎返回错误时原样说明缺少或不合法的输入，不能猜测结果。
 
@@ -50,7 +50,7 @@ description: 当用户要求生成 KV Cache 等可离线运行的单文件 HTML 
 
 ## 网站默认口径
 
-模板由主项目 `frontend/kv-calculator/js/app.js` 的初始化逻辑生成，包含以下关键默认值：
+模板由主项目 `frontend/kv-calculator/js/app.js` 的初始化逻辑生成，并合并默认权重仓库当前的 ModelScope `config.json`。每卡权重来自 `catalog/weights/<id>.json.gz` 的 checkpoint 张量摘要，支持按当前 TP/EP、DSA CP 和 spec 开关重新切片。关键默认值：
 
 - `gpu_memory_utilization=0.9`、`aclgraph_count=5`、`cann_gb=1`
 - 默认 chat + thinking；`input_len` 已折算原网站校准的 chat 模板 token 增量
@@ -67,7 +67,7 @@ description: 当用户要求生成 KV Cache 等可离线运行的单文件 HTML 
 
 ## 参数不足时先问
 
-至少确认模型；若使用模板，未提到的参数全部沿用网站默认值。只有用户要求自定义配置时，才需要确认完整 config、量化、设备、卡数、并行配置等字段。用户没有提供实测每卡权重时可以留空，由内置 catalog 推导，但结果会标记 `weight_source`，不能把它说成实测值。
+至少确认模型；若使用模板，未提到的参数全部沿用网站默认值。只有用户要求自定义配置时，才需要确认完整 config、量化、设备、卡数、并行配置等字段。用户没有提供实测每卡权重时可以留空，由模板内的 checkpoint 摘要动态切片，结果会标记 `weight_source=checkpoint:...`；需要固定值时再显式填写 `checkpoint_weight_gb_per_npu`。
 
 ## 不做什么
 

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "engine": {
-    "version": "0.1.0",
-    "sha256": "7726748c8e7254c9caed985c496eb9368e80b62c2a2a6ddcb9f4d78bc64e45e9"
+    "version": "0.2.0",
+    "sha256": "4d747a8a716c6647e38e9d94eb5f18dc5ed7366d7cc4006764ca245c74d70c55"
   },
   "count": 85,
   "templates": [
@@ -686,7 +686,7 @@
       "name": "Qwen3.8-2.4T-A95B",
       "family": "Qwen",
       "model": "Qwen3.8-2.4T-A95B",
-      "quant": "w4a8",
+      "quant": "bf16",
       "device": "950DT",
       "status": "verified"
     },

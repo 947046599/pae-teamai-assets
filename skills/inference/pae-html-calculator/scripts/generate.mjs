@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { loadKvRuntime } from './kv-runtime.mjs';
 
@@ -8,6 +9,7 @@ const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 const HTML_TEMPLATE_PATH = path.join(SKILL_ROOT, 'templates', 'kv-cache.html');
 const CATALOG_INDEX_PATH = path.join(SKILL_ROOT, 'catalog', 'index.json');
 const CATALOG_TEMPLATE_ROOT = path.join(SKILL_ROOT, 'catalog', 'templates');
+const CATALOG_WEIGHTS_ROOT = path.join(SKILL_ROOT, 'catalog', 'weights');
 
 const DEFAULT_CONTROLS = [
   'device_type',
@@ -23,6 +25,7 @@ const DEFAULT_CONTROLS = [
   'max_num_batched_tokens',
   'gpu_memory_utilization',
   'num_speculative_tokens',
+  'enable_dsa_cp',
   'kv_cache_dtype',
   'block_size',
   'checkpoint_weight_gb_per_npu',
@@ -93,6 +96,20 @@ function readJsonFile(filePath, label) {
   }
 }
 
+function readGzipJsonFile(filePath, label) {
+  let payload;
+  try {
+    payload = zlib.gunzipSync(fs.readFileSync(filePath)).toString('utf8');
+  } catch (error) {
+    throw new Error(`无法读取${label}: ${filePath}`, { cause: error });
+  }
+  try {
+    return JSON.parse(payload);
+  } catch (error) {
+    throw new Error(`${label}不是合法 JSON: ${filePath}`, { cause: error });
+  }
+}
+
 function parseInlineJson(value, label) {
   if (value === undefined) return undefined;
   try {
@@ -152,6 +169,12 @@ function loadTemplate(id) {
   if (!template.input || typeof template.input !== 'object') {
     throw new Error(`模板 ${id} 缺少默认输入`);
   }
+  const weightFile = path.join(CATALOG_WEIGHTS_ROOT, `${id}.json.gz`);
+  const weightProfile = readGzipJsonFile(weightFile, `模板 ${id} 权重摘要`);
+  if (!weightProfile || !Array.isArray(weightProfile.groups)) {
+    throw new Error(`模板 ${id} 的权重摘要无效`);
+  }
+  template.weightProfile = weightProfile;
   return template;
 }
 
@@ -173,11 +196,13 @@ function resolveSpec(options) {
     template = loadTemplate(options.template);
     spec.template = template.id;
     spec.config = JSON.parse(JSON.stringify(template.input));
+    spec.weightProfile = template.weightProfile;
     delete spec.preset;
   }
   if (!spec.config && !spec.preset && spec.template) {
     template = loadTemplate(spec.template);
     spec.config = JSON.parse(JSON.stringify(template.input));
+    spec.weightProfile = template.weightProfile;
   }
   const inlineOverrides = parseInlineJson(options.overrides, 'overrides');
   if (inlineOverrides !== undefined) {
@@ -198,6 +223,7 @@ function buildBootstrap(api, engineHash, spec, template) {
     preset: spec.preset,
     config: spec.config,
     overrides: spec.overrides || {},
+    weightProfile: spec.weightProfile,
   });
   if (!evaluation.ok) throw new Error(evaluation.error || 'KV 引擎计算失败');
   const initialResult = { ...evaluation };
@@ -212,6 +238,7 @@ function buildBootstrap(api, engineHash, spec, template) {
       template: spec.template || null,
       preset: spec.preset || null,
       config: spec.config || null,
+      weightProfile: spec.weightProfile || null,
       overrides: spec.overrides || {},
       controls: stringList(spec.controls, DEFAULT_CONTROLS),
       cards: stringList(spec.cards, DEFAULT_CARDS),

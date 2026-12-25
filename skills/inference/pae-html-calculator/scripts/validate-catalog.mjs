@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { loadKvRuntime } from './kv-runtime.mjs';
 
@@ -8,11 +9,20 @@ const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 const CATALOG_ROOT = path.join(SKILL_ROOT, 'catalog');
 const INDEX_FILE = path.join(CATALOG_ROOT, 'index.json');
 const TEMPLATE_ROOT = path.join(CATALOG_ROOT, 'templates');
+const WEIGHTS_ROOT = path.join(CATALOG_ROOT, 'weights');
 const INDEX_KEYS = ['device', 'family', 'id', 'model', 'name', 'quant', 'status'];
 
 function readJson(file, label) {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    throw new Error(`${label}读取失败: ${path.basename(file)}`, { cause: error });
+  }
+}
+
+function readGzipJson(file, label) {
+  try {
+    return JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
   } catch (error) {
     throw new Error(`${label}读取失败: ${path.basename(file)}`, { cause: error });
   }
@@ -65,6 +75,10 @@ function fixedDefaultsError(input) {
 
 function validateTemplate(entry, api) {
   const template = readJson(path.join(TEMPLATE_ROOT, `${entry.id}.json`), `模板 ${entry.id}`);
+  const weightProfile = readGzipJson(
+    path.join(WEIGHTS_ROOT, `${entry.id}.json.gz`),
+    `权重摘要 ${entry.id}`,
+  );
   if (template.schemaVersion !== 1) return { entry, error: 'schemaVersion 必须为 1' };
   for (const key of INDEX_KEYS) {
     if (template[key] !== entry[key]) return { entry, error: `索引字段不一致: ${key}` };
@@ -72,9 +86,18 @@ function validateTemplate(entry, api) {
   if (!template.input || typeof template.input !== 'object') {
     return { entry, error: '缺少 input 默认配置' };
   }
+  if (weightProfile.schemaVersion !== 1
+      || !Array.isArray(weightProfile.groups)
+      || !weightProfile.groups.length
+      || !(weightProfile.fullBytes > 0)) {
+    return { entry, error: '权重摘要格式无效' };
+  }
+  if (weightProfile.source !== template.input.weight_repo) {
+    return { entry, error: '权重摘要来源与模板默认仓库不一致' };
+  }
   const defaultsError = fixedDefaultsError(template.input);
   if (defaultsError) return { entry, error: defaultsError };
-  const evaluation = api.evaluate({ config: template.input });
+  const evaluation = api.evaluate({ config: template.input, weightProfile });
   if (template.status === 'verified') {
     return {
       entry,

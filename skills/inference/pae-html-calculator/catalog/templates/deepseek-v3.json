@@ -112,7 +112,10 @@
       "topk_method": "noaux_tc",
       "transformers_version": "4.33.1",
       "use_cache": true,
-      "v_head_dim": 128
+      "v_head_dim": 128,
+      "mla_quantize": "w8a8",
+      "mtp_quantize": "w8a8_dynamic",
+      "quantize": "w8a8_dynamic"
     },
     "weight_full_gb": 646.4259180575609,
     "checkpoint_weight_gb_per_npu": null,

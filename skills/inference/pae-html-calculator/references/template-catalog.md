@@ -1,6 +1,6 @@
 # KV Cache 模板目录
 
-共 85 个模板，默认值来自原网站“模型 + 默认权重变体 + 表单初始化”的组合结果。
+共 85 个模板，默认值来自原网站“模型 + 默认权重变体 + 线上配置 + 表单初始化”的组合结果。
 本文件用于人工浏览；Agent 应优先运行 `scripts/list-templates.mjs` 查询轻量索引，只加载命中的单个模板 JSON。
 
 ## DeepSeek
@@ -117,7 +117,7 @@
 | [qwen3-5-397b-a17b](../catalog/templates/qwen3-5-397b-a17b.json) | Qwen3.5-397B-A17B | w4a8 | 950DT | verified |
 | [qwen3-6-27b](../catalog/templates/qwen3-6-27b.json) | Qwen3.6-27B | w8a8 | 950DT | verified |
 | [qwen3-6-35b-a3b](../catalog/templates/qwen3-6-35b-a3b.json) | Qwen3.6-35B-A3B | w8a8 | 950DT | verified |
-| [qwen3-8-2-4t-a95b](../catalog/templates/qwen3-8-2-4t-a95b.json) | Qwen3.8-2.4T-A95B | w4a8 | 950DT | verified |
+| [qwen3-8-2-4t-a95b](../catalog/templates/qwen3-8-2-4t-a95b.json) | Qwen3.8-2.4T-A95B | bf16 | 950DT | verified |
 | [qwen3-8-27b](../catalog/templates/qwen3-8-27b.json) | Qwen3.8-27B | w8a8 | 950DT | verified |
 
 ## Ring

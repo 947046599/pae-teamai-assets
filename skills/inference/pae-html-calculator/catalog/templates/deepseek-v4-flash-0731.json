@@ -23,7 +23,7 @@
     "kv_cache_memory_gb": null,
     "kv_cache_dtype": null,
     "expert_dtype": null,
-    "spec_method": "mtp",
+    "spec_method": "dspark",
     "enable_dsa_cp": true,
     "defaults": {
       "npu_graph_gb": 0.2514570951461792,

@@ -165,7 +165,7 @@
       "top_k": 50,
       "top_p": 1,
       "torchscript": false,
-      "transformers_version": "4.51.3",
+      "transformers_version": "4.48.3",
       "typical_p": 1,
       "use_bfloat16": false
     },

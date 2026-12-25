@@ -58,7 +58,52 @@
       "sliding_window": 32768,
       "max_position_embeddings": 128000,
       "torch_dtype": "bfloat16",
-      "_typ": "qwen2_5_vl"
+      "_typ": "qwen2_5_vl",
+      "attention_dropout": 0,
+      "bos_token_id": 151643,
+      "eos_token_id": 151645,
+      "vision_start_token_id": 151652,
+      "vision_end_token_id": 151653,
+      "vision_token_id": 151654,
+      "image_token_id": 151655,
+      "video_token_id": 151656,
+      "hidden_act": "silu",
+      "initializer_range": 0.02,
+      "max_window_layers": 28,
+      "rms_norm_eps": 0.000001,
+      "rope_theta": 1000000,
+      "transformers_version": "4.41.2",
+      "use_cache": true,
+      "use_sliding_window": false,
+      "vision_config": {
+        "depth": 32,
+        "hidden_act": "silu",
+        "hidden_size": 1280,
+        "intermediate_size": 3420,
+        "num_heads": 16,
+        "in_chans": 3,
+        "out_hidden_size": 3584,
+        "patch_size": 14,
+        "spatial_merge_size": 2,
+        "spatial_patch_size": 14,
+        "window_size": 112,
+        "fullatt_block_indexes": [
+          7,
+          15,
+          23,
+          31
+        ],
+        "tokens_per_second": 2,
+        "temporal_patch_size": 2
+      },
+      "rope_scaling": {
+        "type": "mrope",
+        "mrope_section": [
+          16,
+          24,
+          24
+        ]
+      }
     },
     "weight_full_gb": 10.70144497603178,
     "checkpoint_weight_gb_per_npu": null,
@@ -68,8 +113,8 @@
       "nExp": 0,
       "intermediateSize": 18944,
       "isVL": true,
-      "visionHidden": 1152,
-      "visionInter": 4304,
+      "visionHidden": 1280,
+      "visionInter": 3420,
       "visionHeads": 16,
       "visionTokens": 1024
     }

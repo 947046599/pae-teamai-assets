@@ -22,7 +22,7 @@
     "output_len": 1024,
     "kv_cache_memory_gb": null,
     "kv_cache_dtype": null,
-    "expert_dtype": null,
+    "expert_dtype": "fp4",
     "spec_method": "dspark",
     "enable_dsa_cp": true,
     "defaults": {
@@ -175,7 +175,15 @@
       "topk_method": "noaux_tc",
       "transformers_version": "4.57.1",
       "use_cache": true,
-      "compress_rope_theta": 160000
+      "compress_rope_theta": 160000,
+      "dspark_block_size": 5,
+      "dspark_noise_token_id": 128799,
+      "dspark_target_layer_ids": [
+        58,
+        59,
+        60
+      ],
+      "dspark_markov_rank": 512
     },
     "weight_full_gb": null,
     "checkpoint_weight_gb_per_npu": null,

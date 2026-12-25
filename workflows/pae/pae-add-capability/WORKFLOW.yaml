@@ -1,0 +1,23 @@
+schemaVersion: v1alpha1
+name: pae-add-capability
+description: 按 PAE 扩展契约新增或修改 Skill、白名单工具、查询 API 或页面，并完成测试与文档同步。
+invoke: ask
+steps:
+  - id: design
+    answer_file: design.md
+    output: { plan: string }
+    timeout: 300s
+  - id: implement
+    needs: [design]
+    answer_file: implement.md
+    output: { summary: string }
+    timeout: 900s
+  - id: assets
+    needs: [implement]
+    command: node test/teamai-assets/validate_assets.mjs
+  - id: local-tools
+    needs: [assets]
+    command: node test/pae-local/mcp_server.test.mjs
+outputs:
+  plan: steps.design.outputs.plan
+  summary: steps.implement.outputs.summary

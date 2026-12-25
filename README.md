@@ -13,7 +13,6 @@
 ├─ skills/
 │  ├─ inference/                      # 推理同学角色
 │  │  ├─ pae-html-calculator/
-│  │  ├─ pae-html-community-guide/
 │  │  ├─ pae-html-host/
 │  │  ├─ pae-html-model-structure/
 │  │  ├─ pae-html-scheduler/
@@ -48,7 +47,6 @@
 - `pae-html-scheduler`：vLLM 调度仿真，支持 JSON / aisbench HTML 输入、覆盖参数、全量交互指标与离线运行。
 - `pae-html-host`：Host 线程调度分析，支持 ftrace、perf script、Chrome JSON、xlsx/csv、gzip/zip 与离线交互。
 - `pae-html-model-structure`：模型算子路径图，按单模型 ID 加载定义与布局，离线内联 X6。
-- `pae-html-community-guide`：社区日报真实快照与使用说明/案例页，生成单文件离线 HTML。
 - 所有离线页面均不依赖 npm 包、Docker、后端服务或运行时外网。Agent 先按意图只选一个 Skill，再读取该 Skill 的轻量索引或单条数据；禁止一次加载全部 85 个 KV 模板、全部模型结构或完整 vendor 源码。
 
 ## 与运行时 Skill 的区别

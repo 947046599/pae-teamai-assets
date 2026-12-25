@@ -48,7 +48,6 @@ description: 当用户想打开、查看或使用 PAE AI 负载分析平台的�
   - Host 线程调度：`pae-html-host`
   - 模型算子路径：`pae-html-model-structure`
   - vLLM 调度仿真：`pae-html-scheduler`
-  - 社区日报 / 使用指南：`pae-html-community-guide`
 - 先按用户意图选择一个模块，再读取该 Skill 的轻量索引或单个模型/数据条目；禁止一次性加载所有模块模板、结构 JSON 或大体积 vendor 源码。
 - 上下文预算：只加载当前命中的一个 `pae-html-*` Skill；不要搜索旧会话、`.teamai` 历史或其它模块目录来找示例。脚本 stdout 的摘要就是生成结果。
 - 用户只说“要计算 KV、我自己填写参数”且未给模型时，直接用 `pae-html-calculator` 的 `--interactive` 一步生成，不要先追问模型或翻模板目录。

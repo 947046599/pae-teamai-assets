@@ -1,0 +1,27 @@
+{
+  "title": "Qwen3.5-27B KV Cache 估算",
+  "subtitle": "A2 × 2，w8a8，16K / 1K",
+  "preset": "qwen3.5-27b-w8a8-mtp-a2-2card-16k1k",
+  "overrides": {
+    "input_len": 16384,
+    "max_num_seqs": 64
+  },
+  "controls": [
+    "device_type",
+    "num_npus",
+    "tp",
+    "dp",
+    "input_len",
+    "output_len",
+    "max_num_seqs",
+    "checkpoint_weight_gb_per_npu"
+  ],
+  "cards": [
+    "available_kv",
+    "budget_per_rank",
+    "weight_per_rank",
+    "effective_concurrency",
+    "memory_concurrency",
+    "kv_pool_tokens"
+  ]
+}

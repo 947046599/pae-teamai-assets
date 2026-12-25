@@ -12,6 +12,7 @@
 │  └─ projects.yaml                   # 项目及其命名空间
 ├─ skills/
 │  ├─ inference/                      # 推理同学角色
+│  │  ├─ pae-html-calculator/
 │  │  ├─ pae-profiling-triage/
 │  │  └─ pae-visualization-guide/
 │  └─ pae/                            # AI 负载分析平台项目
@@ -37,6 +38,7 @@
 - 架构、上下文记忆、扩展约定和数据边界文档收在对应 Skill 的 `references/` 中。
 - 本地 MCP 模板收在 `pae-local-tools/references/mcp-template.yaml`。
 - `pae-visualization-guide` 读取 `PAE_VISUAL_URL`，给用户生成带页面 hash 的可视化入口和操作步骤。
+- `pae-html-calculator` 根据问题生成单文件离线计算 HTML，当前接入主项目的 KV Cache 引擎。
 
 ## 与运行时 Skill 的区别
 

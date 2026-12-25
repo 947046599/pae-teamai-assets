@@ -7,10 +7,39 @@ import { loadKvRuntime } from './kv-runtime.mjs';
 
 const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HTML_TEMPLATE_PATH = path.join(SKILL_ROOT, 'templates', 'kv-cache.html');
+const LEGACY_HTML_TEMPLATE_PATH = path.join(SKILL_ROOT, 'templates', 'kv-cache-legacy.html');
+const OFFLINE_APP_PATH = path.join(SKILL_ROOT, 'vendor', 'kv-offline-app.bundle.js');
 const CATALOG_INDEX_PATH = path.join(SKILL_ROOT, 'catalog', 'index.json');
+const CATALOG_VARIANTS_PATH = path.join(SKILL_ROOT, 'catalog', 'variants.json.gz');
 const CATALOG_TEMPLATE_ROOT = path.join(SKILL_ROOT, 'catalog', 'templates');
 const CATALOG_WEIGHTS_ROOT = path.join(SKILL_ROOT, 'catalog', 'weights');
 const DEFAULT_INTERACTIVE_TEMPLATE = 'deepseek-v4-flash-0731';
+const SITE_TITLE = 'KV Cache 容量计算器 · 昇腾 NPU';
+
+const SITE_OVERRIDE_KEYS = new Set([
+  'device_type',
+  'npu_hbm_gb',
+  'hbm_is_visible',
+  'tp',
+  'ep',
+  'dp',
+  'max_model_len',
+  'max_num_batched_tokens',
+  'gpu_memory_utilization',
+  'block_size',
+  'spec_type',
+  'num_speculative_tokens',
+  'kv_cache_dtype',
+  'indexer_kv_dtype',
+  'enable_dsa_cp',
+  'input_len',
+  'output_len',
+  'chat_mode',
+  'thinking_mode',
+  'kv_cache_memory_gb',
+  'aclgraph_count',
+  'cann_gb',
+]);
 
 const DEFAULT_CONTROLS = [
   'device_type',
@@ -184,22 +213,194 @@ function loadTemplate(id) {
   return template;
 }
 
-function loadInteractiveCatalog() {
+function loadCatalogMetadata() {
   const index = readCatalogIndex();
   return (index.templates || [])
     .filter((entry) => entry.status === 'verified')
-    .map((entry) => {
-      const template = loadTemplate(entry.id);
-      return {
-        id: entry.id,
-        name: entry.name,
-        family: entry.family,
-        quant: entry.quant,
-        device: entry.device,
-        input: template.input,
-        weightProfile: template.weightProfile,
-      };
-    });
+    .map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      family: entry.family,
+      model: entry.model,
+      quant: entry.quant,
+      device: entry.device,
+    }));
+}
+
+function readOfflineVariants() {
+  const payload = readGzipJsonFile(CATALOG_VARIANTS_PATH, '权重变体目录');
+  if (!payload || !payload.variants || typeof payload.variants !== 'object') {
+    throw new Error('权重变体目录格式无效');
+  }
+  return payload;
+}
+
+function hasOwn(value, key) {
+  return Object.prototype.hasOwnProperty.call(value || {}, key);
+}
+
+function toFiniteNumber(value, fallback = null) {
+  if (value === null || value === undefined || value === '') return fallback;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function siteBoolean(value) {
+  if (value === false || value === 0 || value === '0') return false;
+  const text = String(value == null ? '' : value).trim().toLowerCase();
+  return !['false', 'off', 'no', 'none', ''].includes(text);
+}
+
+function applySiteMemoryDefaults(kvc, input, overrides) {
+  const inner = kvc.util.innerConfig(input.model_config || {});
+  const serving = input.serving || {};
+  const nExp = inner.n_routed_experts || inner.num_experts
+    || inner.num_local_experts || inner.moe_num_experts || 0;
+  const topk = inner.num_experts_per_tok || inner.moe_topk
+    || inner.num_experts_per_token || inner.moe_top_k || 0;
+  const isMoe = kvc.util.isMoeConfig(inner);
+  const extra = kvc.memModel.extractActivationDims(input.model_config || inner, null);
+  const epRaw = Number(serving.ep)
+    || (Number(serving.dp) || 1) * (Number(serving.tp) || 1);
+  const ep = isMoe ? epRaw : 1;
+  const graphCount = hasOwn(overrides, 'aclgraph_count')
+    ? toFiniteNumber(overrides.aclgraph_count, 5)
+    : toFiniteNumber(input.defaults && input.defaults.npu_graph_count, 5);
+  const cannGb = hasOwn(overrides, 'cann_gb')
+    ? toFiniteNumber(overrides.cann_gb, 1)
+    : toFiniteNumber(input.defaults && input.defaults.cann_gb, 1);
+  const memory = kvc.memModel.compute({
+    hidden: inner.hidden_size,
+    topk,
+    nExp,
+    dp: toFiniteNumber(serving.dp, 1),
+    tp: toFiniteNumber(serving.tp, 1),
+    ep,
+    isMoe,
+    enableEp: isMoe && serving.enable_expert_parallel !== false,
+    osGB: input.hbm_is_visible ? 0 : undefined,
+    deviceType: input.device_type,
+    mnbts: toFiniteNumber(serving.max_num_batched_tokens, 8192),
+    graphCount,
+    cannGB: cannGb,
+    intermediateSize: extra.intermediateSize || 0,
+    visionHidden: extra.visionHidden || 0,
+    visionInter: extra.visionInter || 0,
+    visionHeads: extra.visionHeads || 0,
+    visionTokens: extra.visionTokens || 0,
+  });
+  input.defaults = Object.assign({}, input.defaults || {}, {
+    npu_graph_gb: memory.aclgraph,
+    npu_graph_count: graphCount,
+    cann_gb: cannGb,
+    os_reserved_gb: input.hbm_is_visible ? 0 : memory.os,
+  });
+}
+
+function prepareSiteConfig(kvc, spec) {
+  const input = JSON.parse(JSON.stringify(spec.config));
+  const overrides = spec.overrides && typeof spec.overrides === 'object'
+    ? spec.overrides
+    : {};
+  const serving = input.serving || (input.serving = {});
+  const originalServing = (spec.config && spec.config.serving) || {};
+  const inner = kvc.util.innerConfig(input.model_config || {});
+  const modelType = String(inner.model_type || (input.model_config && input.model_config.model_type) || '');
+  const chatMode = hasOwn(overrides, 'chat_mode') ? String(overrides.chat_mode) : 'chat';
+  const thinkingMode = hasOwn(overrides, 'thinking_mode') ? String(overrides.thinking_mode) : 'on';
+  const templateMode = chatMode === 'chat'
+    ? (thinkingMode === 'on' ? 'chat-thinking' : 'chat-no-thinking')
+    : 'none';
+  const incrementValue = kvc.evaluate.chatTemplateTokens(templateMode, modelType);
+  const increment = incrementValue === null ? 0 : incrementValue;
+  const defaultIncrementValue = kvc.evaluate.chatTemplateTokens('chat-thinking', modelType);
+  const defaultIncrement = defaultIncrementValue === null ? 0 : defaultIncrementValue;
+  const rawInput = hasOwn(overrides, 'input_len')
+    ? toFiniteNumber(overrides.input_len, 0)
+    : toFiniteNumber(input.input_len, 0) - defaultIncrement;
+  input.input_len = rawInput + increment;
+
+  for (const key of ['tp', 'dp', 'max_model_len', 'max_num_batched_tokens', 'gpu_memory_utilization', 'block_size']) {
+    if (!hasOwn(overrides, key) || overrides[key] === null || overrides[key] === '') continue;
+    const value = toFiniteNumber(overrides[key], null);
+    if (value !== null) serving[key] = value;
+  }
+  if (!hasOwn(overrides, 'ep')
+      && (hasOwn(overrides, 'tp') || hasOwn(overrides, 'dp'))
+      && Number(originalServing.ep) === Math.max(1, (Number(originalServing.dp) || 1) * (Number(originalServing.tp) || 1))) {
+    serving.ep = Math.max(1, (Number(serving.dp) || 1) * (Number(serving.tp) || 1));
+  }
+  if (hasOwn(overrides, 'ep')) {
+    const epValue = toFiniteNumber(overrides.ep, null);
+    if (epValue === 0) {
+      serving.enable_expert_parallel = false;
+      serving.ep = Math.max(1, toFiniteNumber(serving.tp, 1));
+    } else if (epValue !== null) {
+      serving.enable_expert_parallel = true;
+      serving.ep = epValue;
+    }
+  }
+
+  if (hasOwn(overrides, 'spec_type')) {
+    const specType = String(overrides.spec_type);
+    if (specType === 'none') {
+      serving.num_speculative_tokens = 0;
+      input.spec_method = null;
+    } else {
+      input.spec_method = specType === 'dspark' ? 'dspark' : 'mtp';
+      if (!hasOwn(overrides, 'num_speculative_tokens')
+          && !(Number(serving.num_speculative_tokens) > 0)) {
+        serving.num_speculative_tokens = specType === 'dspark' ? 3 : 1;
+      }
+    }
+  }
+  if (String(overrides.spec_type || '') !== 'none' && hasOwn(overrides, 'num_speculative_tokens')) {
+    const specTokens = toFiniteNumber(overrides.num_speculative_tokens, 0);
+    serving.num_speculative_tokens = Math.max(0, Math.trunc(specTokens));
+  }
+
+  if (hasOwn(overrides, 'device_type')) {
+    input.device_type = String(overrides.device_type);
+    if (!hasOwn(overrides, 'npu_hbm_gb')) {
+      const deviceKey = kvc.device.deviceHbmKey(input.device_type);
+      const hbm = kvc.common.DEVICE_HBM_GB[deviceKey];
+      if (Number.isFinite(Number(hbm))) input.npu_hbm_override_gb = Number(hbm);
+      input.manual_hbm = false;
+    }
+  }
+  if (hasOwn(overrides, 'npu_hbm_gb')) {
+    const hbm = toFiniteNumber(overrides.npu_hbm_gb, null);
+    if (hbm !== null) input.npu_hbm_override_gb = hbm;
+    input.manual_hbm = true;
+  }
+  if (hasOwn(overrides, 'hbm_is_visible')) input.hbm_is_visible = siteBoolean(overrides.hbm_is_visible);
+  if (hasOwn(overrides, 'output_len')) {
+    input.output_len = toFiniteNumber(overrides.output_len, input.output_len);
+  }
+  if (hasOwn(overrides, 'kv_cache_memory_gb')) {
+    input.kv_cache_memory_gb = overrides.kv_cache_memory_gb === '' || overrides.kv_cache_memory_gb == null
+      ? null
+      : toFiniteNumber(overrides.kv_cache_memory_gb, null);
+  }
+  if (hasOwn(overrides, 'kv_cache_dtype')) {
+    const dtype = String(overrides.kv_cache_dtype);
+    input.kv_cache_dtype = dtype === 'auto' ? null : dtype;
+  }
+  if (hasOwn(overrides, 'indexer_kv_dtype') && kvc.common.hasLightningIndexer(inner)) {
+    input.indexer_kv_dtype = String(overrides.indexer_kv_dtype);
+  }
+  if (hasOwn(overrides, 'enable_dsa_cp')) {
+    input.enable_dsa_cp = siteBoolean(overrides.enable_dsa_cp);
+  }
+
+  const memoryInputs = [
+    'tp', 'dp', 'ep', 'device_type', 'max_num_batched_tokens',
+    'aclgraph_count', 'cann_gb', 'hbm_is_visible',
+  ];
+  if (memoryInputs.some((key) => hasOwn(overrides, key))) {
+    applySiteMemoryDefaults(kvc, input, overrides);
+  }
+  return input;
 }
 
 function resolveSpec(options) {
@@ -247,30 +448,41 @@ function resolveSpec(options) {
   if (!spec.preset && !spec.config) {
     throw new Error('spec 必须提供 template、preset 或 config');
   }
-  const catalog = interactive ? loadInteractiveCatalog() : null;
+  const unsupportedSiteOverrides = Object.keys(spec.overrides || {})
+    .some((key) => !SITE_OVERRIDE_KEYS.has(key));
+  const aligned = Boolean(spec.template && !spec.preset && !unsupportedSiteOverrides);
+  const catalog = aligned ? loadCatalogMetadata() : null;
+  const offlineVariants = aligned ? readOfflineVariants() : null;
   if (interactive) spec.interactive = true;
-  return { spec, template, catalog };
+  return { spec, template, catalog, offlineVariants, aligned };
 }
 
-function buildBootstrap(api, engineHash, spec, template, catalog) {
-  const evaluation = api.evaluate({
-    preset: spec.preset,
-    config: spec.config,
-    overrides: spec.overrides || {},
-    weightProfile: spec.weightProfile,
-  });
+function buildBootstrap(api, kvc, engineHash, spec, template, catalog, aligned) {
+  const evaluation = aligned
+    ? api.evaluate({
+      config: prepareSiteConfig(kvc, spec),
+      weightProfile: spec.weightProfile,
+    })
+    : api.evaluate({
+      preset: spec.preset,
+      config: spec.config,
+      overrides: spec.overrides || {},
+      weightProfile: spec.weightProfile,
+    });
   if (!evaluation.ok) throw new Error(evaluation.error || 'KV 引擎计算失败');
   const initialResult = { ...evaluation };
   delete initialResult.chart;
   const presetText = template
     ? template.name
     : (spec.preset ? presetLabel(api, spec.preset) : spec.config.model || '自定义配置');
-  const title = spec.title || 'PAE KV Cache 计算器';
+  const title = spec.title || (aligned ? SITE_TITLE : 'PAE KV Cache 计算器');
   const subtitle = spec.subtitle || presetText;
   return {
     spec: {
       interactive: Boolean(spec.interactive),
       template: spec.template || null,
+      modelName: template ? template.name : null,
+      variantKey: aligned && spec.config ? (spec.config.weight_repo || null) : null,
       preset: spec.preset || null,
       config: spec.config || null,
       weightProfile: spec.weightProfile || null,
@@ -291,16 +503,55 @@ function buildBootstrap(api, engineHash, spec, template, catalog) {
   };
 }
 
-function renderHtml(bootstrap, bundle, style) {
-  const template = fs.readFileSync(HTML_TEMPLATE_PATH, 'utf8');
+function compactOfflineVariants(document) {
+  const configs = [];
+  const configIndexes = new Map();
+  const variants = {};
+  for (const [key, item] of Object.entries(document.variants || {})) {
+    const config = item && item.config ? item.config : null;
+    const configText = JSON.stringify(config);
+    let configIndex = configIndexes.get(configText);
+    if (configIndex === undefined) {
+      configIndex = configs.length;
+      configIndexes.set(configText, configIndex);
+      configs.push(config);
+    }
+    const compact = {
+      configIndex,
+      weightProfile: item ? item.weightProfile : null,
+    };
+    if (item && item.unavailableReason) compact.unavailableReason = item.unavailableReason;
+    variants[key] = compact;
+  }
+  return {
+    schemaVersion: document.schemaVersion || 1,
+    count: document.count || Object.keys(variants).length,
+    configs,
+    variants,
+  };
+}
+
+function renderHtml(bootstrap, bundle, style, offlineVariants, aligned) {
+  const templatePath = aligned ? HTML_TEMPLATE_PATH : LEGACY_HTML_TEMPLATE_PATH;
+  const template = fs.readFileSync(templatePath, 'utf8');
   const title = escapeHtml(bootstrap.meta.title);
   const bootstrapJson = scriptSafeJson(bootstrap);
   const engineBundle = scriptSafeBundle(bundle);
-  return template
+  let html = template
     .replace('__PAGE_TITLE__', () => title)
     .replace('__PAE_BOOTSTRAP_JSON__', () => bootstrapJson)
     .replace('__PAE_ENGINE_BUNDLE__', () => engineBundle)
     .replace('__PAE_KV_STYLE__', () => style);
+  if (aligned) {
+    const offlineApp = scriptSafeBundle(fs.readFileSync(OFFLINE_APP_PATH, 'utf8'));
+    const offlineData = zlib.gzipSync(
+      Buffer.from(JSON.stringify(compactOfflineVariants(offlineVariants)), 'utf8'),
+    ).toString('base64');
+    html = html
+      .replace('__PAE_OFFLINE_APP_BUNDLE__', () => offlineApp)
+      .replace('__PAE_OFFLINE_DATA__', () => offlineData);
+  }
+  return html;
 }
 
 function main() {
@@ -314,14 +565,22 @@ function main() {
     process.stdout.write(`${JSON.stringify(index.templates || [], null, 2)}\n`);
     return;
   }
-  const { api, bundle, style, hash } = loadKvRuntime();
+  const { api, kvc, bundle, style, hash } = loadKvRuntime();
   if (options.listPresets) {
     process.stdout.write(JSON.stringify(api.listPresets(), null, 2) + '\n');
     return;
   }
-  const { spec, template, catalog } = resolveSpec(options);
-  const bootstrap = buildBootstrap(api, hash, spec, template, catalog);
-  const html = renderHtml(bootstrap, bundle, style);
+  const { spec, template, catalog, offlineVariants, aligned } = resolveSpec(options);
+  const bootstrap = buildBootstrap(
+    api,
+    kvc,
+    hash,
+    spec,
+    template,
+    catalog,
+    aligned,
+  );
+  const html = renderHtml(bootstrap, bundle, style, offlineVariants, aligned);
   const outputPath = path.resolve(options.out || 'kv-cache.html');
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, html, 'utf8');

@@ -1,728 +1,126 @@
-<!doctype html>
-<html lang="zh-CN" data-pae-html-calculator="kv-cache" data-theme="auto">
+<!DOCTYPE html>
+<html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>__PAGE_TITLE__</title>
-  <style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__PAGE_TITLE__</title>
+<style>
 __PAE_KV_STYLE__
-
-/* 单文件生成器补充样式，沿用原页面的 CSS 变量与控件形态 */
-.control-card .custom-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.control-card .reset.pae-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.control-card .reset.pae-primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
-.kpi[style*="--accent"]::before { background: var(--accent) !important; }
-.pae-warn-box { border: 1px solid var(--pie-nontorch); border-radius: 8px; padding: 10px 12px; background: var(--surface); color: var(--text-muted); }
-.pae-warn-box ul { margin: 0; padding-left: 18px; }
-.pae-empty { color: var(--text-faint); font-size: 12px; }
-.pae-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
-.model-template-picker select { width: 100%; }
 </style>
 </head>
-<body data-theme="auto">
-  <header class="site-header">
-    <div class="header-inner">
-      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-      <div class="title-block">
-        <h1>推理显存建模</h1>
-        <p class="topbar-sub" id="topbar-sub"></p>
-      </div>
+<body data-theme="auto" data-pae-html-calculator="kv-cache">
+<header class="site-header">
+  <div class="header-inner">
+    <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+    <div class="title-block">
+      <h1>推理显存建模</h1>
     </div>
-  </header>
+  </div>
+</header>
 
-  <main class="layout">
-    <aside class="control-card" id="panel-inputs">
-      <div class="section-title">
-        <div><span class="eyebrow">CONFIGURATION</span><h2>模型与负载</h2></div>
-        <button id="btn-reset" type="button" class="reset">重置</button>
-      </div>
-      <fieldset id="model-template-picker" class="model-template-picker" hidden></fieldset>
-      <div id="groups"></div>
-      <div id="error-bar" class="error-bar" hidden></div>
-      <div class="custom-actions">
-        <button id="btn-recalc" type="button" class="reset pae-primary">重新计算</button>
-        <button id="btn-download" type="button" class="reset">下载结果 JSON</button>
-      </div>
-      <p class="hint">计算由内置 KV 引擎在本地完成，不联网，不需要部署原平台。</p>
-    </aside>
-
-    <section class="results">
-      <article class="hero-card" id="hero-memory"></article>
-      <div id="active-model" class="active-model"></div>
-      <div id="active-model-meta" class="model-meta"></div>
-
-      <div class="panel">
-        <div id="kpi-tiles" class="kpi-tiles"></div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-heading">
-          <div><span class="eyebrow">MEMORY MAP</span><h2>显存构成</h2></div>
-          <span class="unit-pill" id="mem-total"></span>
+<main class="layout">
+  <!-- 配置 -->
+  <aside class="control-card" id="panel-inputs">
+    <div class="section-title">
+      <div><span class="eyebrow">CONFIGURATION</span><h2>模型与负载</h2></div>
+      <button id="btn-reset" type="button" class="reset">重置</button>
+    </div>
+    <fieldset>
+      <legend>模型配置</legend>
+      <div class="form-grid model-grid">
+        <div class="field">
+          <label for="family-select">厂商</label>
+          <select id="family-select" aria-label="选择厂商"></select>
         </div>
-        <div id="mem-stack"></div>
-        <div class="detail-box">
-          <div class="detail-head">
-            <span class="detail-title">权重口径</span>
-            <span class="detail-value" id="weight-split-total"></span>
-          </div>
-          <div id="weight-split"></div>
+        <div class="field">
+          <label for="model-select">模型</label>
+          <select id="model-select" aria-label="选择模型"></select>
         </div>
-        <div id="host-memory"></div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-heading">
-          <div><span class="eyebrow">KV CACHE</span><h2>KV Cache Memory 预估</h2></div>
+        <div class="field span2">
+          <label for="weight-select">权重</label>
+          <select id="weight-select" aria-label="选择权重仓库"></select>
         </div>
-        <div id="kv-memory"></div>
       </div>
+      <div class="form-grid" id="form-model"></div>
+    </fieldset>
+    <fieldset>
+      <legend>芯片设置</legend>
+      <div class="form-grid" id="form-device"></div>
+    </fieldset>
+    <fieldset>
+      <legend>并行策略</legend>
+      <div class="form-grid" id="form-parallel"></div>
+    </fieldset>
+    <fieldset>
+      <legend>服务参数</legend>
+      <div class="form-grid" id="form-runtime"></div>
+    </fieldset>
+    <fieldset>
+      <legend>负载参数</legend>
+      <div class="form-grid" id="form-load"></div>
+    </fieldset>
+    <fieldset>
+      <legend>运行时</legend>
+      <div class="form-grid" id="form-kvrt"></div>
+    </fieldset>
+    <div id="error-bar" class="error-bar" hidden></div>
+  </aside>
 
-      <div class="panel">
-        <div class="panel-heading">
-          <div><span class="eyebrow">CONCURRENCY</span><h2>最大并发预估</h2></div>
+  <!-- 结果 -->
+  <section class="results">
+    <article class="hero-card" id="hero-memory"></article>
+
+    <div id="weight-progress" class="weight-progress" hidden>
+      <div class="wp-bar"><span id="weight-progress-bar"></span></div>
+      <div class="wp-label" id="weight-progress-label"></div>
+    </div>
+    <div id="active-model" class="active-model" hidden></div>
+    <div id="active-model-meta" class="model-meta" hidden></div>
+
+    <div class="panel">
+      <div id="kpi-tiles" class="kpi-tiles"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-heading">
+        <div><span class="eyebrow">MEMORY MAP</span><h2>显存构成</h2></div>
+        <span class="unit-pill" id="mem-total">GiB</span>
+      </div>
+      <div id="mem-stack"></div>
+      <div class="detail-box">
+        <div class="detail-head">
+          <span class="detail-title">权重分片</span>
+          <span class="detail-value" id="weight-split-total"></span>
         </div>
-        <div id="concurrency"></div>
+        <div id="weight-split"></div>
       </div>
+      <div id="host-memory"></div>
+    </div>
 
-      <div class="panel">
-        <div class="panel-heading">
-          <div><span class="eyebrow">ASSUMPTIONS</span><h2>输入与口径</h2></div>
-        </div>
-        <div id="assumptions"></div>
+    <div class="panel">
+      <div class="panel-heading">
+        <div><span class="eyebrow">KV CACHE</span><h2>KV Cache Memory 预估</h2></div>
       </div>
+      <div id="kv-memory"></div>
+    </div>
 
-      <div class="panel" id="warnings-panel" hidden>
-        <div class="panel-heading">
-          <div><span class="eyebrow">WARNINGS</span><h2>警告</h2></div>
-        </div>
-        <div class="pae-warn-box"><ul id="warnings-list"></ul></div>
+    <div class="panel">
+      <div class="panel-heading">
+        <div><span class="eyebrow">CONCURRENCY</span><h2>最大并发预估</h2></div>
       </div>
-    </section>
-  </main>
+      <div id="concurrency"></div>
+    </div>
+  </section>
+</main>
 
-  <script id="pae-bootstrap" type="application/json">__PAE_BOOTSTRAP_JSON__</script>
-  <script>__PAE_ENGINE_BUNDLE__</script>
-  <script>
-    (function () {
-      'use strict';
-
-      const BOOTSTRAP = JSON.parse(document.getElementById('pae-bootstrap').textContent);
-      const ENGINE = window.PAEKV;
-      const SPEC = BOOTSTRAP.spec;
-      const META = BOOTSTRAP.meta;
-      let currentSource = {
-        preset: SPEC.preset || undefined,
-        config: SPEC.config || undefined,
-        weightProfile: SPEC.weightProfile || undefined
-      };
-      let currentTemplateId = SPEC.template || null;
-
-      const CONTROL_DEFS = {
-        device_type: { label: '芯片选择', type: 'select', options: ['A2', 'A3', '950DT', '950PR', 'A5-DT', 'A5-PR'] },
-        num_npus: { label: '芯片数量', type: 'number', min: 1, step: 1 },
-        tp: { label: 'TP', type: 'number', min: 1, step: 1 },
-        dp: { label: 'DP', type: 'number', min: 1, step: 1, hint: '留空按卡数与 TP/PP 推导' },
-        pp: { label: 'PP', type: 'number', min: 1, step: 1 },
-        ep: { label: 'EP', type: 'number', min: 1, step: 1 },
-        input_len: { label: '输入长度 (tokens)', type: 'number', min: 1, step: 128 },
-        output_len: { label: '输出长度 (tokens)', type: 'number', min: 0, step: 128 },
-        max_model_len: { label: 'max_model_len', type: 'number', step: 1024 },
-        max_num_seqs: { label: 'max_num_seqs', type: 'number', min: 1, step: 1 },
-        max_num_batched_tokens: { label: 'max_num_batched_tokens', type: 'number', min: 1, step: 1024 },
-        gpu_memory_utilization: { label: 'gpu_memory_utilization', type: 'number', min: 0.01, max: 1, step: 0.01 },
-        num_speculative_tokens: { label: 'spec tokens', type: 'number', min: 0, step: 1 },
-        kv_cache_dtype: { label: 'KV 缓存精度', type: 'select', options: ['auto', 'bf16', 'fp8', 'int8'] },
-        block_size: { label: 'block_size', type: 'number', min: 1, step: 16 },
-        enable_dsa_cp: { label: 'DSA CP', type: 'select', options: ['true', 'false'] },
-        checkpoint_weight_gb_per_npu: { label: '每卡权重 GiB', type: 'number', min: 0, step: 0.001, hint: '未手动修改时按 checkpoint 摘要动态重切片' },
-      };
-
-      const GROUP_DEFS = [
-        { id: 'form-device', legend: '芯片设置', keys: ['device_type', 'num_npus'] },
-        { id: 'form-parallel', legend: '并行策略', keys: ['tp', 'dp', 'pp', 'ep'] },
-        { id: 'form-runtime', legend: '服务参数', keys: ['max_model_len', 'max_num_seqs', 'max_num_batched_tokens', 'gpu_memory_utilization', 'num_speculative_tokens', 'kv_cache_dtype', 'block_size', 'enable_dsa_cp'] },
-        { id: 'form-load', legend: '负载参数', keys: ['input_len', 'output_len'] },
-        { id: 'form-kvrt', legend: '运行时与权重', keys: ['checkpoint_weight_gb_per_npu'] },
-      ];
-
-      const SERVING_KEYS = new Set([
-        'tp', 'dp', 'ep', 'max_model_len', 'max_num_seqs', 'max_num_batched_tokens',
-        'gpu_memory_utilization', 'num_speculative_tokens', 'block_size',
-      ]);
-
-      let currentOverrides = clone(SPEC.overrides || {});
-      let currentDefaultOverrides = clone(SPEC.overrides || {});
-      let currentResult = BOOTSTRAP.initialResult;
-      let activePdTab = 'prefill';
-      let recalcTimer = 0;
-      let baseInfo = null;
-
-      function clone(value) {
-        return JSON.parse(JSON.stringify(value));
-      }
-
-      function esc(value) {
-        return String(value == null ? '' : value)
-          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-      }
-
-      function num(value, digits) {
-        if (value === null || value === undefined || value === '') return '—';
-        const n = Number(value);
-        if (!Number.isFinite(n)) return String(value);
-        const d = digits === undefined ? 2 : digits;
-        return n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 });
-      }
-
-      function gib(value, digits) {
-        return value === null || value === undefined ? '—' : num(value, digits) + ' GiB';
-      }
-
-      function tokens(value) {
-        return value === null || value === undefined ? '—' : num(value, 0);
-      }
-
-      function bytes(value) {
-        if (value === null || value === undefined) return '—';
-        const n = Number(value);
-        if (!Number.isFinite(n) || n <= 0) return '0 B';
-        if (n >= 1024 * 1024) return num(n / 1024 / 1024, 2) + ' MiB';
-        if (n >= 1024) return num(n / 1024, 2) + ' KiB';
-        return num(n, 0) + ' B';
-      }
-
-      function baseValue(key) {
-        const input = baseInfo && baseInfo.ok ? baseInfo.input : {};
-        if (key === 'pp') return input.serving && input.serving.pipeline_parallel_size;
-        if (SERVING_KEYS.has(key)) return input.serving ? input.serving[key] : undefined;
-        return input[key];
-      }
-
-      function initialValue(key) {
-        return Object.prototype.hasOwnProperty.call(currentOverrides, key)
-          ? currentOverrides[key]
-          : baseValue(key);
-      }
-
-      function fieldControl(key) {
-        const def = CONTROL_DEFS[key];
-        if (!def) return null;
-        const field = document.createElement('div');
-        field.className = 'field';
-        const label = document.createElement('label');
-        label.textContent = def.label;
-        label.htmlFor = 'pae-field-' + key;
-        field.appendChild(label);
-        let control;
-        if (def.type === 'select') {
-          control = document.createElement('select');
-          const options = def.options.slice();
-          const current = initialValue(key) == null ? '' : String(initialValue(key));
-          if (current && !options.includes(current)) options.push(current);
-          for (const item of options) {
-            const option = document.createElement('option');
-            option.value = item;
-            option.textContent = item;
-            control.appendChild(option);
-          }
-          control.value = current || options[0];
-        } else {
-          control = document.createElement('input');
-          control.type = 'number';
-          if (def.min !== undefined) control.min = String(def.min);
-          if (def.max !== undefined) control.max = String(def.max);
-          if (def.step !== undefined) control.step = String(def.step);
-          const value = initialValue(key);
-          const numeric = value == null || value === '' ? null : Number(value);
-          control.value = numeric !== null && Number.isFinite(numeric)
-            ? String(Number(numeric.toFixed(3)))
-            : (value == null ? '' : String(value));
-        }
-        control.id = 'pae-field-' + key;
-        control.name = key;
-        control.dataset.key = key;
-        const markTouched = function () { control.dataset.touched = '1'; };
-        control.addEventListener('input', markTouched);
-        control.addEventListener('change', markTouched);
-        field.appendChild(control);
-        if (def.hint) {
-          const hint = document.createElement('div');
-          hint.className = 'hint';
-          hint.textContent = def.hint;
-          field.appendChild(hint);
-        }
-        return field;
-      }
-
-      function renderControls() {
-        const host = document.getElementById('groups');
-        host.innerHTML = '';
-        const visible = new Set(SPEC.controls || []);
-        for (const group of GROUP_DEFS) {
-          const keys = group.keys.filter((key) => visible.has(key));
-          if (!keys.length) continue;
-          const fieldset = document.createElement('fieldset');
-          const legend = document.createElement('legend');
-          legend.textContent = group.legend;
-          fieldset.appendChild(legend);
-          const grid = document.createElement('div');
-          grid.className = 'form-grid';
-          grid.id = group.id;
-          for (const key of keys) {
-            const field = fieldControl(key);
-            if (field) grid.appendChild(field);
-          }
-          fieldset.appendChild(grid);
-          host.appendChild(fieldset);
-        }
-      }
-
-      function renderModelPicker() {
-        const host = document.getElementById('model-template-picker');
-        const catalog = Array.isArray(BOOTSTRAP.catalog) ? BOOTSTRAP.catalog : [];
-        if (!host || !SPEC.interactive || !catalog.length) return;
-        host.hidden = false;
-        host.innerHTML = '<legend>模型模板（切换后恢复该模型的网站默认值）</legend>' +
-          '<select id="pae-model-template" aria-label="模型模板">' +
-          catalog.map(function (item) {
-            return '<option value="' + esc(item.id) + '">' +
-              esc([item.name, item.quant].join(' · ')) +
-              '</option>';
-          }).join('') +
-          '</select>';
-        const select = document.getElementById('pae-model-template');
-        select.value = currentTemplateId || catalog[0].id;
-        select.addEventListener('change', function () {
-          selectCatalogEntry(select.value);
-        });
-      }
-
-      function selectCatalogEntry(id) {
-        const catalog = Array.isArray(BOOTSTRAP.catalog) ? BOOTSTRAP.catalog : [];
-        const entry = catalog.find(function (item) { return item.id === id; });
-        if (!entry) {
-          renderError('未知模型模板: ' + id);
-          return;
-        }
-        currentTemplateId = entry.id;
-        currentSource = {
-          preset: undefined,
-          config: clone(entry.input),
-          weightProfile: clone(entry.weightProfile)
-        };
-        currentOverrides = {};
-        currentDefaultOverrides = {};
-        baseInfo = ENGINE.describe(currentSource);
-        if (!baseInfo || !baseInfo.ok) {
-          renderError('输入配置无效：' + (baseInfo && baseInfo.error ? baseInfo.error : '未知错误'));
-          return;
-        }
-        document.getElementById('topbar-sub').textContent =
-          META.title + ' · ' + entry.name + ' · engine ' +
-          META.engineVersion + ' · ' + META.engineHash.slice(0, 12);
-        renderControls();
-        evaluateNow();
-      }
-
-      function collectOverrides() {
-        const overrides = clone(currentOverrides);
-        for (const control of document.querySelectorAll('#groups [data-key]')) {
-          const key = control.dataset.key;
-          const def = CONTROL_DEFS[key];
-          if (!def) continue;
-          if (control.dataset.touched !== '1'
-              && !Object.prototype.hasOwnProperty.call(currentOverrides, key)) {
-            continue;
-          }
-          const raw = String(control.value == null ? '' : control.value).trim();
-          if (key === 'enable_dsa_cp') {
-            overrides[key] = raw === 'false' ? false : (raw === 'true' ? true : null);
-            continue;
-          }
-          if (def.type === 'select') overrides[key] = raw || null;
-          else if (!raw) overrides[key] = null;
-          else {
-            const n = Number(raw);
-            overrides[key] = Number.isFinite(n) ? n : null;
-          }
-        }
-        return overrides;
-      }
-
-      function renderHero(data) {
-        const g = data.gib || {};
-        document.getElementById('hero-memory').innerHTML =
-          '<span class="hero-eyebrow">Estimated KV Cache Memory</span>' +
-          '<div class="hero-total"><strong>' + esc(num(g.available_kv, 2)) + '</strong><span>GiB</span></div>';
-      }
-
-      function renderModelHeader(data, result) {
-        const a = data.assumptions || {};
-        const c = data.combo || {};
-        const active = document.getElementById('active-model');
-        active.textContent = 'ACTIVE MODEL ' + [a.model, a.quantization, a.device_type, 'NPU ' + (a.num_npus || '—')].join(' · ');
-        const items = [
-          ['模型', a.model || '—'],
-          ['量化', a.quantization || '—'],
-          ['设备', a.device_type || '—'],
-          ['TP', c.tp == null ? '—' : c.tp],
-          ['DP', c.dp == null ? '—' : c.dp],
-          ['EP', c.ep == null ? '—' : c.ep],
-          ['权重来源', result.weight_source || '—'],
-        ];
-        document.getElementById('active-model-meta').innerHTML = items.map(([label, value]) =>
-          '<div class="mi"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>'
-        ).join('');
-      }
-
-      function renderKpis(data) {
-        const g = data.gib || {};
-        const p = data.pool || {};
-        const cc = data.concurrency || {};
-        const tiles = [
-          ['KV Cache Size', tokens(p.tokens), '', 'var(--pie-kv)'],
-          ['Per Token Size', bytes(p.kv_bytes_per_token), '', 'var(--pie-kv)'],
-          ['Max Concurrency', '', [
-            ['有效', cc.effective],
-            ['显存', cc.memory],
-          ], 'var(--pie-act)'],
-          ['权重占用', gib(g.weight_per_rank, 3), '', 'var(--pie-weight)'],
-          ['KV + Index Cache', gib(g.available_kv, 2), '', 'var(--pie-kv)'],
-          ['peak activation', gib(g.peak_activation, 3), '', 'var(--pie-act)'],
-          ['non-torch', gib(g.non_torch, 2), '', 'var(--pie-nontorch)'],
-          ['NPU graph memory', gib(g.npu_graph, 3), '', 'var(--pie-os)'],
-          ['Device OS', gib(g.os_reserved, 2), '', 'var(--pie-device-os, var(--seq-3))'],
-          ['可容纳最长 token', tokens(p.single_max_tokens), '', 'var(--seq-2)'],
-        ];
-        document.getElementById('kpi-tiles').innerHTML = tiles.map(([label, value, rows, color]) => {
-          let body = '<div class="kpi-row"><span class="kpi-value' + (String(value).length > 13 ? ' mid' : '') + '">' + esc(value) + '</span></div>';
-          if (rows) {
-            body = rows.map(([name, v]) =>
-              '<div class="kpi-row kpi-capacity"><span>' + esc(name) + ':</span><strong class="kpi-value">' + esc(v == null ? '—' : v) + '</strong></div>'
-            ).join('');
-          }
-          return '<div class="kpi" style="--accent:' + color + '"><span class="kpi-label">' + esc(label) + '</span>' + body + '</div>';
-        }).join('');
-      }
-
-      function memoryConsumers(data) {
-        const g = data.gib || {};
-        return [
-          ['权重', Number(g.weight_per_rank) || 0, 'var(--pie-weight)'],
-          ['KV + Index Cache', Number(g.available_kv) || 0, 'var(--pie-kv)'],
-          ['peak activation', Number(g.peak_activation) || 0, 'var(--pie-act)'],
-          ['non-torch', Number(g.non_torch) || 0, 'var(--pie-nontorch)'],
-          ['NPU graph memory', Number(g.npu_graph) || 0, 'var(--pie-os)'],
-          ['Device OS', Number(g.os_reserved) || 0, 'var(--pie-device-os, var(--seq-3))'],
-        ].filter((item) => item[1] > 0.0001);
-      }
-
-      function renderMemoryMap(data, result) {
-        const g = data.gib || {};
-        const a = data.assumptions || {};
-        const consumers = memoryConsumers(data);
-        const total = consumers.reduce((sum, item) => sum + item[1], 0);
-        const hbm = Number(g.npu_hbm) || total || 1;
-        const pct = total > 0 ? (total / hbm * 100).toFixed(1) : '—';
-        document.getElementById('mem-total').textContent = num(total, 3) + ' GiB · ' + pct + '%';
-        document.getElementById('mem-stack').innerHTML =
-          '<div class="mem-stack" aria-label="显存构成比例">' +
-          consumers.map((item) => '<div style="width:' + (total > 0 ? item[1] / total * 100 : 0).toFixed(2) + '%;background:' + item[2] + '" title="' + esc(item[0]) + ': ' + esc(gib(item[1], 3)) + '"></div>').join('') +
-          '</div><div class="mem-legend">' +
-          consumers.map((item) => '<span><i style="background:' + item[2] + '"></i>' + esc(item[0]) + ' ' + esc(gib(item[1], 3)) + '</span>').join('') +
-          '</div>';
-        document.getElementById('weight-split-total').textContent = gib(g.weight_per_rank, 3);
-        document.getElementById('weight-split').innerHTML =
-          '<div class="hint">weight_source=' + esc(result.weight_source || '—') + '</div>';
-        const steps = [
-          ['权重', g.weight_per_rank, 'var(--pie-weight)', 'checkpoint_weight_gb_per_npu', gib(g.weight_per_rank, 3), result.weight_source || ''],
-          ['KV + Index Cache', g.available_kv, 'var(--pie-kv)', '(HBM − OS) × util − 权重 − 激活 − 非 Torch', gib(g.available_kv, 3), '结果来自引擎 evaluateFromConfig'],
-          ['peak activation', g.peak_activation, 'var(--pie-act)', '引擎结构估算', gib(g.peak_activation, 3), ''],
-          ['non-torch', g.non_torch, 'var(--pie-nontorch)', '引擎 non_torch 组件', gib(g.non_torch, 3), ''],
-          ['NPU graph memory', g.npu_graph, 'var(--pie-os)', 'npu_graph_count 相关预算', gib(g.npu_graph, 3), ''],
-          ['Device OS', g.os_reserved, 'var(--pie-device-os, var(--seq-3))', 'device_os_reserved', gib(g.os_reserved, 3), ''],
-        ];
-        document.getElementById('host-memory').innerHTML = '<div class="mem-details">' + steps.map((item) =>
-          '<div class="mem-detail"><div class="md-head"><span class="md-label"><i style="background:' + item[2] + '"></i>' + esc(item[0]) + '</span><span class="md-value">' + esc(item[4]) + '</span></div>' +
-          '<div class="md-step"><span class="md-step-k">' + esc(item[3]) + '</span><code>' + esc(item[5] || '由 KV 引擎计算') + '</code><span class="md-step-v">' + esc(item[4]) + '</span></div></div>'
-        ).join('') + '</div>';
-      }
-
-      function arcPath(cx, cy, outer, inner, start, end) {
-        const pt = (radius, angle) => [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
-        const large = end - start > Math.PI ? 1 : 0;
-        const p0 = pt(outer, start);
-        const p1 = pt(outer, end);
-        const p2 = pt(inner, end);
-        const p3 = pt(inner, start);
-        return 'M' + p0[0].toFixed(2) + ',' + p0[1].toFixed(2) +
-          ' A' + outer + ',' + outer + ' 0 ' + large + ' 1 ' + p1[0].toFixed(2) + ',' + p1[1].toFixed(2) +
-          ' L' + p2[0].toFixed(2) + ',' + p2[1].toFixed(2) +
-          ' A' + inner + ',' + inner + ' 0 ' + large + ' 0 ' + p3[0].toFixed(2) + ',' + p3[1].toFixed(2) + ' Z';
-      }
-
-      function renderDonut(data) {
-        const g = data.gib || {};
-        const hbm = Number(g.npu_hbm) || 0;
-        const consumers = [
-          ['权重(每卡)', Number(g.weight_per_rank) || 0, 'var(--pie-weight)'],
-          ['KV Cache Memory', Number(g.available_kv) || 0, 'var(--pie-kv)'],
-          ['peak activation', Number(g.peak_activation) || 0, 'var(--pie-act)'],
-          ['non-torch', Number(g.non_torch) || 0, 'var(--pie-nontorch)'],
-          ['NPU graph memory', Number(g.npu_graph) || 0, 'var(--pie-os)'],
-          ['OS 预留', Number(g.os_reserved) || 0, 'var(--pie-device-os, var(--seq-3))'],
-        ].filter((item) => item[1] > 0.001).sort((a, b) => b[1] - a[1]);
-        const sum = consumers.reduce((acc, item) => acc + item[1], 0);
-        const rest = hbm - sum;
-        const parts = rest > 0.01
-          ? consumers.concat([['剩余未分配', rest, 'var(--pie-rest)']])
-          : consumers;
-        const total = parts.reduce((acc, item) => acc + item[1], 0) || 1;
-        const cx = 105, cy = 100, outer = 88, inner = 55;
-        let angle = -Math.PI / 2;
-        let arcs = '';
-        const legend = [];
-        parts.forEach((item, index) => {
-          const fraction = item[1] / total;
-          const next = angle + fraction * Math.PI * 2;
-          arcs += '<path d="' + arcPath(cx, cy, outer, inner, angle, next) + '" fill="' + item[2] + '" stroke="var(--surface)" stroke-width="2" class="donut-slice" data-i="' + index + '"><title>' + esc(item[0] + ': ' + gib(item[1], 3) + ' (' + num(fraction * 100, 1) + '%)') + '</title></path>';
-          legend.push('<div class="legend-item" data-i="' + index + '"><span class="swatch" style="background:' + item[2] + '"></span><span class="lg-name">' + esc(item[0]) + '</span><span class="lg-val">' + esc(gib(item[1], 3)) + '</span><span class="lg-pct">' + esc(num(fraction * 100, 1) + '%') + '</span></div>');
-          angle = next;
-        });
-        return '<div class="kv-donut">' +
-          '<svg viewBox="0 0 210 200" role="img" aria-label="每卡显存构成环形图" class="donut-svg">' + arcs +
-          '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" class="donut-center-val">' + esc(num(hbm, 0)) + '</text>' +
-          '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" class="donut-center-lbl">GiB · 每卡 HBM</text>' +
-          '</svg><div class="donut-legend">' + legend.join('') + '</div></div>';
-      }
-
-      function renderKvMemory(data, result) {
-        const g = data.gib || {};
-        const p = data.pool || {};
-        const a = data.assumptions || {};
-        const util = a.gpu_memory_utilization == null ? g.npu_hbm ? (g.budget_per_rank ? '—' : '—') : '—' : a.gpu_memory_utilization;
-        const expr =
-          '= (hbm_memory(' + esc(gib(g.npu_hbm, 2)) + ') − device_os_reserved(' + esc(gib(g.os_reserved, 2)) + ')) × gpu_memory_utilization(' + esc(util) + ')' +
-          '<br>&nbsp;&nbsp;− weight_per_npu(' + esc(gib(g.weight_per_rank, 2)) + ')' +
-          '<br>&nbsp;&nbsp;− peak_activation(' + esc(gib(g.peak_activation, 2)) + ')' +
-          '<br>&nbsp;&nbsp;− non_torch(' + esc(gib(g.non_torch, 2)) + ')';
-        const poolRows = [
-          ['KV 池总 token', tokens(p.tokens)],
-          ['总 block 数', tokens(p.num_blocks)],
-          ['可用 block 数', tokens(p.usable_blocks)],
-          ['block_size', tokens(p.block_size)],
-          ['每 block 字节', bytes(p.bytes_per_block)],
-          ['每 token KV 字节', bytes(p.kv_bytes_per_token)],
-          ['单请求最大 token', tokens(p.single_max_tokens)],
-        ];
-        document.getElementById('kv-memory').innerHTML =
-          renderDonut(data) +
-          '<div class="budget-formula" style="margin-top:0">' +
-            '<div class="bf-head">KV Cache Memory</div>' +
-            '<div class="bf-expr">' + expr + '</div>' +
-            '<div class="bf-result">= ' + esc(gib(g.available_kv, 3)) + '</div>' +
-            '<div class="bf-note">weight_source=' + esc(result.weight_source || '—') + ' · preset=' + esc(result.preset || 'custom config') + '</div>' +
-          '</div>' +
-          '<div class="single-max"><div class="sm-head">单请求最大 token</div><div class="sm-value">' + esc(tokens(p.single_max_tokens)) + '</div><div class="sm-formula"><code>pool.usable_blocks × block_size 与 max_model_len 的引擎约束结果</code></div></div>' +
-          '<table class="data budget-table"><thead><tr><th style="text-align:left">KV 池字段</th><th>数值</th></tr></thead><tbody>' +
-          poolRows.map(([label, value]) => '<tr><td style="text-align:left">' + esc(label) + '</td><td>' + esc(value) + '</td></tr>').join('') +
-          '</tbody></table>';
-      }
-
-      function renderConcurrency(data, result) {
-        const c = data.concurrency || {};
-        const p = data.pool || {};
-        const rows = [
-          ['有效并发', c.effective],
-          ['每 rank 有效并发', c.effective_per_rank],
-          ['显存并发', c.memory],
-          ['每 rank 显存并发', c.memory_per_rank],
-          ['稳态末端并发', c.steady_end],
-          ['首波准入并发', c.admission_wave1],
-          ['vLLM 并发', c.vllm],
-          ['max_num_seqs', c.max_num_seqs],
-          ['每 rank max_num_seqs', c.max_num_seqs_per_rank],
-          ['KV 池总 token', p.tokens],
-        ];
-        const host = document.getElementById('concurrency');
-        const tabBar =
-          '<div class="pd-tabs" role="tablist" aria-label="PD 分离并发预估切换">' +
-          '<button type="button" class="pd-tab' + (activePdTab === 'prefill' ? ' active' : '') + '" data-pd-tab="prefill">P 节点最大并发预估</button>' +
-          '<button type="button" class="pd-tab' + (activePdTab === 'decode' ? ' active' : '') + '" data-pd-tab="decode">D 节点最大并发预估</button>' +
-          '</div>';
-        let charts = '';
-        if (result.chart && window.KVC && KVC.concurrencyCharts) {
-          charts = KVC.concurrencyCharts.render({ ...result.chart, activeTab: activePdTab });
-        }
-        host.innerHTML =
-          tabBar + charts +
-          '<div class="conc-note">仅按显存估算，P 与 D 容量独立，不能相加。混部容量由当前结果中的并发口径给出。</div>' +
-          '<details class="conc-details"><summary>详细计算公式</summary>' +
-          '<table class="data conc-table"><thead><tr><th style="text-align:left">并发口径</th><th>数值</th></tr></thead><tbody>' +
-          rows.map(([label, value]) => '<tr><td style="text-align:left">' + esc(label) + '</td><td>' + esc(value == null ? '—' : value) + '</td></tr>').join('') +
-          '</tbody></table></details>';
-        host.querySelectorAll('[data-pd-tab]').forEach(function (button) {
-          button.addEventListener('click', function () {
-            activePdTab = button.getAttribute('data-pd-tab') === 'decode' ? 'decode' : 'prefill';
-            renderConcurrency(currentResult.result, currentResult);
-          });
-        });
-      }
-
-      function renderAssumptions(data, result) {
-        const a = data.assumptions || {};
-        const c = data.combo || {};
-        const rows = [
-          ['模型', a.model],
-          ['量化', a.quantization],
-          ['设备', a.device_type],
-          ['NPU 数量', a.num_npus],
-          ['DP / TP / EP', [c.dp, c.tp, c.ep].filter((v) => v != null).join(' / ')],
-          ['输入长度', a.input_len],
-          ['有效输入长度', a.input_len_effective],
-          ['输出长度', a.output_len],
-          ['max_model_len', a.max_model_len],
-          ['KV 精度', a.kv_cache_dtype],
-          ['gpu_memory_utilization', a.gpu_memory_utilization],
-          ['preset', result.preset || 'custom config'],
-          ['weight_source', result.weight_source],
-          ['引擎版本', META.engineVersion + ' · ' + META.engineHash.slice(0, 12)],
-        ];
-        document.getElementById('assumptions').innerHTML =
-          '<table class="data"><thead><tr><th style="text-align:left">字段</th><th style="text-align:left">值</th></tr></thead><tbody>' +
-          rows.map(([label, value]) => '<tr><td style="text-align:left">' + esc(label) + '</td><td style="text-align:left">' + esc(value == null || value === '' ? '—' : value) + '</td></tr>').join('') +
-          '</tbody></table>';
-      }
-
-      function renderWarnings(data) {
-        const panel = document.getElementById('warnings-panel');
-        const list = document.getElementById('warnings-list');
-        const warnings = Array.isArray(data.warnings) ? data.warnings : [];
-        panel.hidden = warnings.length === 0;
-        list.innerHTML = warnings.map((item) => '<li>' + esc(typeof item === 'string' ? item : JSON.stringify(item)) + '</li>').join('');
-      }
-
-      function renderError(message) {
-        const bar = document.getElementById('error-bar');
-        bar.hidden = false;
-        bar.textContent = message;
-      }
-
-      function syncAutoWeightControl(result) {
-        const control = document.getElementById('pae-field-checkpoint_weight_gb_per_npu');
-        if (!control) return;
-        const explicit = Object.prototype.hasOwnProperty.call(
-          currentOverrides, 'checkpoint_weight_gb_per_npu'
-        ) && currentOverrides.checkpoint_weight_gb_per_npu != null
-          && currentOverrides.checkpoint_weight_gb_per_npu !== '';
-        if (explicit) return;
-        if (control.dataset.touched === '1'
-            && document.activeElement === control) return;
-        const value = Number(result && result.result && result.result.gib
-          && result.result.gib.weight_per_rank);
-        if (!Number.isFinite(value) || value <= 0) return;
-        control.value = String(Number(value.toFixed(3)));
-      }
-
-      function render(result) {
-        const bar = document.getElementById('error-bar');
-        if (!result || !result.ok) {
-          renderError('计算失败：' + (result && result.error ? result.error : '未知错误'));
-          return;
-        }
-        bar.hidden = true;
-        currentResult = result;
-        const data = result.result;
-        renderHero(data);
-        renderModelHeader(data, result);
-        renderKpis(data);
-        renderMemoryMap(data, result);
-        renderKvMemory(data, result);
-        renderConcurrency(data, result);
-        renderAssumptions(data, result);
-        renderWarnings(data);
-        syncAutoWeightControl(result);
-      }
-
-      function evaluateNow() {
-        render(ENGINE.evaluate({
-          preset: currentSource.preset,
-          config: currentSource.config,
-          weightProfile: currentSource.weightProfile,
-          overrides: currentOverrides
-        }));
-      }
-
-      function scheduleRecalc() {
-        if (recalcTimer) clearTimeout(recalcTimer);
-        recalcTimer = setTimeout(function () {
-          recalcTimer = 0;
-          currentOverrides = collectOverrides();
-          evaluateNow();
-        }, 80);
-      }
-
-      function resetControls() {
-        currentOverrides = clone(currentDefaultOverrides || {});
-        renderControls();
-        evaluateNow();
-      }
-
-      function downloadJson() {
-        const payload = {
-          meta: META,
-          spec: {
-            ...SPEC,
-            template: currentTemplateId || SPEC.template || null,
-            config: currentSource.config || null,
-            weightProfile: currentSource.weightProfile || null,
-            overrides: currentOverrides
-          },
-          result: currentResult
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'kv-cache-result.json';
-        a.click();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      }
-
-      if (!ENGINE || typeof ENGINE.evaluate !== 'function') {
-        renderError('内置 KV 引擎未加载');
-        return;
-      }
-      baseInfo = ENGINE.describe(currentSource);
-      if (!baseInfo || !baseInfo.ok) {
-        renderError('输入配置无效：' + (baseInfo && baseInfo.error ? baseInfo.error : '未知错误'));
-        return;
-      }
-
-      const theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.dataset.theme = theme;
-      document.body.dataset.theme = theme;
-      document.getElementById('topbar-sub').textContent = META.title + ' · ' + META.subtitle + ' · engine ' + META.engineVersion + ' · ' + META.engineHash.slice(0, 12);
-      renderModelPicker();
-      renderControls();
-      document.getElementById('groups').addEventListener('input', scheduleRecalc);
-      document.getElementById('groups').addEventListener('change', scheduleRecalc);
-      document.getElementById('btn-recalc').addEventListener('click', function () {
-        currentOverrides = collectOverrides();
-        evaluateNow();
-      });
-      document.getElementById('btn-reset').addEventListener('click', resetControls);
-      document.getElementById('btn-download').addEventListener('click', downloadJson);
-      const initial = ENGINE.evaluate({
-        preset: currentSource.preset,
-        config: currentSource.config,
-        weightProfile: currentSource.weightProfile,
-        overrides: currentOverrides
-      });
-      render(initial && initial.ok ? initial : BOOTSTRAP.initialResult);
-    })();
-  </script>
+<!-- 离线页面：原站点结构与交互脚本 + 内嵌权重摘要 -->
+<script id="pae-bootstrap" type="application/json">__PAE_BOOTSTRAP_JSON__</script>
+<script id="pae-offline-data" type="application/octet-stream">__PAE_OFFLINE_DATA__</script>
+<script>
+__PAE_ENGINE_BUNDLE__
+</script>
+<script>
+__PAE_OFFLINE_APP_BUNDLE__
+</script>
 </body>
 </html>

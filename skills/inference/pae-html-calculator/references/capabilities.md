@@ -18,7 +18,7 @@ node scripts/generate.mjs --spec spec.json --out kv-cache.html
 
 模板目录包含原网站当前全部 12 个模型家族的 85 个可见模型。每个模板对应网站选中该模型后自动选择的默认权重变体、线上 `config.json` 合并结果与表单默认值。`catalog/index.json` 只保存轻量索引；完整输入保存在 `catalog/templates/<id>.json`，按需读取。checkpoint 张量摘要保存在 `catalog/weights/<id>.json.gz`，由生成器自动加载，不需要 Agent 读取。
 
-用户没有指定模型或说“我自己填写参数”时，直接执行 `--interactive`。生成器在内部加载 85 个模板，输出带模型选择器的单文件 HTML；Agent 不需要读取模板目录或追问模型。固定模板模式只内嵌当前模型，交互模式约 1.8 MB，换模型、恢复默认值和重算都在浏览器本地完成。
+用户没有指定模型或说“我自己填写参数”时，直接执行 `--interactive`。生成器在内部加载 12 个厂商、85 个模型、186 个权重变体的配置与 checkpoint 摘要，输出与原站 `#kv-calculator` 同结构的单文件 HTML；厂商、模型、权重三级下拉以及芯片/并行/服务/负载/运行时参数列表和默认值均与线上一致。Agent 不需要读取模板、变体目录或追问模型，所有切换与重算都在浏览器本地完成。
 
 生成器会先在 Node 中调用同一份浏览器引擎校验模板或 spec，再写出单文件 HTML；浏览器打开后可以离线交互重算。
 

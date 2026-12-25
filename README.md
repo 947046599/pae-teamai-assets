@@ -43,7 +43,7 @@
 - 架构、上下文记忆、扩展约定和数据边界文档收在对应 Skill 的 `references/` 中。
 - 本地 MCP 模板收在 `pae-local-tools/references/mcp-template.yaml`。
 - `pae-visualization-guide` 读取 `PAE_VISUAL_URL`，给用户生成带页面 hash 的可视化入口和操作步骤。
-- `pae-html-calculator`：KV Cache / 显存计算，内置 12 个家族、85 个可见模型的模板与 checkpoint 权重摘要，支持 TP/EP/DSA CP/spec 动态重切片；未指定模型时用 `--interactive` 一步生成带模型选择器的交互页。
+- `pae-html-calculator`：KV Cache / 显存计算，内置 12 个厂商、85 个模型、186 个权重变体的配置与 checkpoint 摘要；生成页复用原站表单/视图，未指定模型时用 `--interactive` 一步生成与线上同结构的交互页。
 - `pae-html-workload`：AI 负载分析，支持 JSON、CSV、Profiling ZIP、多 rank 索引、模型按链族裁剪与离线 Canvas/表格对拍。
 - `pae-html-scheduler`：vLLM 调度仿真，支持 JSON / aisbench HTML 输入、覆盖参数、全量交互指标与离线运行。
 - `pae-html-host`：Host 线程调度分析，支持 ftrace、perf script、Chrome JSON、xlsx/csv、gzip/zip 与离线交互。

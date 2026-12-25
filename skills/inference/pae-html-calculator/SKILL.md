@@ -12,6 +12,7 @@ description: 当用户要求生成 KV Cache 等可离线运行的单文件 HTML 
 - AI 只负责选择能力、收集输入、配置页面标题/控件/展示卡片。
 - 禁止在生成脚本或 HTML 中重写显存、KV 池、权重量化、block 或并发公式。
 - 所有计算必须调用本 Skill 的 `vendor/kv-engine.bundle.js`。
+- 页面样式必须使用 `vendor/kv-style.css`（来自原 `frontend/kv-calculator/assets/style.css`），不要另写一套主题。
 - 不依赖 npm、Docker、后端服务或外网；生成的 HTML 必须能离线打开。
 - 引擎返回错误时原样说明缺少或不合法的输入，不能猜测结果。
 

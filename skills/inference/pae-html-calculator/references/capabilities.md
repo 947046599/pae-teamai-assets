@@ -62,6 +62,7 @@ effective_concurrency memory_concurrency kv_pool_tokens max_model_len
 ## 正确性与权重口径
 
 - 引擎 bundle 由 `tools/pae-html-calculator/build-kv-engine.mjs` 从主项目 KV 引擎构建。
+- `vendor/kv-style.css` 直接同步原 KV 页面的 `frontend/kv-calculator/assets/style.css`，模板沿用原页面的 `site-header`、`control-card`、`hero-card`、`kpi-tiles`、`mem-stack`、`budget-formula` 等结构。
 - HTML 记录 `engineVersion` 和 `engineHash`，生成器会先校验计算成功再写文件。
 - `checkpoint_weight_gb_per_npu` 是实测每卡权重时，结果直接使用该值。
 - 未提供实测权重时，按内置 catalog 权重字节数和 TP/PP 分片推导，并显示 `weight_source=catalog:...`。

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE_PATH = path.join(SKILL_ROOT, 'vendor', 'kv-engine.bundle.js');
+const STYLE_PATH = path.join(SKILL_ROOT, 'vendor', 'kv-style.css');
 const TEMPLATE_PATH = path.join(SKILL_ROOT, 'templates', 'kv-cache.html');
 
 const DEFAULT_CONTROLS = [
@@ -83,6 +84,7 @@ function loadEngine() {
   return {
     api: context.PAEKV,
     bundle,
+    style: fs.readFileSync(STYLE_PATH, 'utf8'),
     hash: crypto.createHash('sha256').update(bundle).digest('hex'),
   };
 }
@@ -200,7 +202,7 @@ function buildBootstrap(api, engineHash, spec) {
   };
 }
 
-function renderHtml(bootstrap, bundle) {
+function renderHtml(bootstrap, bundle, style) {
   const template = fs.readFileSync(TEMPLATE_PATH, 'utf8');
   const title = escapeHtml(bootstrap.meta.title);
   const bootstrapJson = scriptSafeJson(bootstrap);
@@ -208,7 +210,8 @@ function renderHtml(bootstrap, bundle) {
   return template
     .replace('__PAGE_TITLE__', () => title)
     .replace('__PAE_BOOTSTRAP_JSON__', () => bootstrapJson)
-    .replace('__PAE_ENGINE_BUNDLE__', () => engineBundle);
+    .replace('__PAE_ENGINE_BUNDLE__', () => engineBundle)
+    .replace('__PAE_KV_STYLE__', () => style);
 }
 
 function main() {
@@ -217,14 +220,14 @@ function main() {
     process.stdout.write(HELP);
     return;
   }
-  const { api, bundle, hash } = loadEngine();
+  const { api, bundle, style, hash } = loadEngine();
   if (options.listPresets) {
     process.stdout.write(JSON.stringify(api.listPresets(), null, 2) + '\n');
     return;
   }
   const spec = resolveSpec(options);
   const bootstrap = buildBootstrap(api, hash, spec);
-  const html = renderHtml(bootstrap, bundle);
+  const html = renderHtml(bootstrap, bundle, style);
   const outputPath = path.resolve(options.out || 'kv-cache.html');
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, html, 'utf8');

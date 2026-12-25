@@ -37,6 +37,8 @@
 - 架构、上下文记忆、扩展约定和数据边界文档收在对应 Skill 的 `references/` 中。
 - 本地 MCP 模板收在 `pae-local-tools/references/mcp-template.yaml`。
 - `pae-visualization-guide` 读取 `PAE_VISUAL_URL`，给用户生成带页面 hash 的可视化入口和操作步骤。
+- `teamai.yaml` 声明全局 npm 包 `pae-visual-cli`；成员运行 `teamai packages install` 后，可用 `pae-visual start` 在本机一键启动可视化界面。
+- 维护者需要先从主项目的 `tools/pae-visual-cli` 执行 `npm publish --access public`，团队成员的 `teamai packages install` 才能安装该包。
 
 ## 与运行时 Skill 的区别
 
@@ -46,4 +48,4 @@
 
 ## 使用方式
 
-本仓库本身就是 TeamAI 团队资产仓库。成员执行 `teamai init https://github.com/947046599/pae-teamai-assets` 接入后，按 `manifest/roles.yaml` 和 `manifest/projects.yaml` 下发资源。`skills/pae/pae-local-tools/references/mcp-template.yaml` 含 `__PAE_REPO__` 和 `__PAE_ROOTS__` 占位符，使用前替换为实际仓库路径和允许访问的数据目录。
+本仓库本身就是 TeamAI 团队资产仓库。成员执行 `teamai init https://github.com/947046599/pae-teamai-assets` 接入后，按 `manifest/roles.yaml` 和 `manifest/projects.yaml` 下发资源。需要本机界面时执行 `teamai packages install`，再运行 `pae-visual start`。`skills/pae/pae-local-tools/references/mcp-template.yaml` 含 `__PAE_REPO__` 和 `__PAE_ROOTS__` 占位符，使用前替换为实际仓库路径和允许访问的数据目录。

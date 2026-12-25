@@ -11,3 +11,9 @@ sharing:
     enabled: true
   contributeHint:
     enabled: true
+
+packages:
+  npm:
+    - name: pae-visual-cli
+      version: 0.1.0
+      global: true

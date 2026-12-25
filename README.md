@@ -12,7 +12,8 @@
 │  └─ projects.yaml                   # 项目及其命名空间
 ├─ skills/
 │  ├─ inference/                      # 推理同学角色
-│  │  └─ pae-profiling-triage/
+│  │  ├─ pae-profiling-triage/
+│  │  └─ pae-visualization-guide/
 │  └─ pae/                            # AI 负载分析平台项目
 │     ├─ pae-platform-extension/
 │     ├─ pae-context-memory/
@@ -29,12 +30,13 @@
       └─ pae-add-capability/
 ```
 
-- `manifest/roles.yaml` 定义角色 `inference`，它接收 `skills/inference/`。
+- `manifest/roles.yaml` 定义角色 `inference`，它接收 `skills/inference/`，包括分析排查方法和可视化界面导航。
 - `manifest/projects.yaml` 定义项目 `pae`，它接收 `skills/pae/`、`rules/pae/`、`agents/pae/` 和 `workflows/pae/`。
 - 成员通过 `teamai roles set inference` 或在团队清单中分配角色；PAE 工作区通过 `teamai projects set pae` 激活项目。
 - 成员实际收到角色命名空间与当前激活项目命名空间的并集。
 - 架构、上下文记忆、扩展约定和数据边界文档收在对应 Skill 的 `references/` 中。
 - 本地 MCP 模板收在 `pae-local-tools/references/mcp-template.yaml`。
+- `pae-visualization-guide` 读取 `PAE_VISUAL_URL`，给用户生成带页面 hash 的可视化入口和操作步骤。
 
 ## 与运行时 Skill 的区别
 

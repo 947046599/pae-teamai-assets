@@ -35,3 +35,5 @@ node tools/pae-local/cli.mjs models
 - 工具只返回聚合结果和 Top N，不返回原始文件内容。
 - KV 缺少 checkpoint 实测权重时可使用内置 catalog 权重推导，结果中会注明 `weight_source`；需要精确预算时应传入 `checkpoint_weight_gb_per_npu`。
 - 模型仍可能收到工具输出的聚合数字；涉及敏感数据时先确认团队策略。
+
+如果用户需要图表、挂载目录或交互式调参，而不是命令行结果，使用 `pae-visualization-guide` 引导其进入可视化界面。

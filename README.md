@@ -1,6 +1,6 @@
 # PAE TeamAI 资产包
 
-本仓库把 PAE 平台中适合团队复用的知识、约束、工作流和页面生成能力沉淀为 TeamAI 资产。原在线可视化平台、浏览器运行时和 Docker 部署保留在主项目 [pae-agent-context-memory](https://github.com/947046599/pae-agent-context-memory)；TeamAI 资产内置各页面的原逻辑，可按需生成可离线打开的单文件 HTML。
+本仓库把 PAE 中适合团队复用的知识、约束、工作流和页面生成能力沉淀为 TeamAI 资产。主项目 [pae-agent-context-memory](https://github.com/947046599/pae-agent-context-memory) 保留原页面源码作为计算逻辑、视觉样式和数值对拍基准；团队运行时不要求部署在线平台，所有可视化统一由各生成 Skill 产出可离线打开的单文件 HTML。
 
 ## 目录
 
@@ -35,13 +35,13 @@
       └─ pae-add-capability/
 ```
 
-- `manifest/roles.yaml` 定义角色 `inference`，它接收 `skills/inference/`，包括分析排查方法和可视化界面导航。
+- `manifest/roles.yaml` 定义角色 `inference`，它接收 `skills/inference/`，包括分析排查方法和离线 HTML 生成导航。
 - `manifest/projects.yaml` 定义项目 `pae`，它接收 `skills/pae/`、`rules/pae/`、`agents/pae/` 和 `workflows/pae/`。
 - 成员通过 `teamai roles set inference` 或在团队清单中分配角色；PAE 工作区通过 `teamai projects set pae` 激活项目。
 - 成员实际收到角色命名空间与当前激活项目命名空间的并集。
 - 架构、上下文记忆、扩展约定和数据边界文档收在对应 Skill 的 `references/` 中。
 - 本地 MCP 模板收在 `pae-local-tools/references/mcp-template.yaml`。
-- `pae-visualization-guide` 读取 `PAE_VISUAL_URL`，给用户生成带页面 hash 的可视化入口和操作步骤。
+- `pae-visualization-guide` 只按用户问题选择对应的 `pae-html-*` Skill 生成本地单文件 HTML，不读取平台地址，也不依赖在线页面。
 - `pae-html-calculator`：KV Cache / 显存计算，内置 12 个厂商、85 个模型、186 个权重变体的配置与 checkpoint 摘要；生成页复用原站表单/视图，未指定模型时用 `--interactive` 一步生成与线上同结构的交互页。
 - `pae-html-workload`：AI 负载分析，支持 JSON、CSV、Profiling ZIP、多 rank 索引、模型按链族裁剪与离线 Canvas/表格对拍。
 - `pae-html-scheduler`：vLLM 调度仿真，支持 JSON / aisbench HTML 输入、覆盖参数、全量交互指标与离线运行。
@@ -51,7 +51,7 @@
 
 ## 与运行时 Skill 的区别
 
-- 主项目的 `skills/` 是浏览器右侧分析助手使用的运行时 Skill，依赖 `PA.query`。
+- 主项目的在线页面和 `skills/` 运行时 Skill 保留为源码参考与测试基准，不作为团队使用入口。
 - 本仓库的 `skills/` 是 TeamAI 下发给 CLI Agent 的 Skill；离线生成 Skill 通过 Node 标准库脚本读取本地输入并调用随资产打包的原页面引擎，不依赖原平台或浏览器对象。
 - 需要命令行聚合结果时可使用主项目的 `tools/pae-local/`；需要交付可交互页面时，使用对应的 `pae-html-*` Skill。
 

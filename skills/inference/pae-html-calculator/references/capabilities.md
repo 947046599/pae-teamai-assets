@@ -13,6 +13,8 @@ node scripts/generate.mjs --spec spec.json --out kv-cache.html
 
 生成器会先在 Node 中调用同一份浏览器引擎校验 spec，再写出单文件 HTML。HTML 内嵌引擎 bundle 和初始结果，浏览器打开后可以离线交互重算。
 
+页面沿用原 KV 页面样式和图表：显存构成环形图、KV Cache block 分配、P 节点阶段占用柱状图、输入长度与最大并发趋势折线图，以及 P/D 并发切换页签。
+
 ## spec.json
 
 ```json

@@ -179,6 +179,8 @@ function buildBootstrap(api, engineHash, spec) {
     overrides: spec.overrides || {},
   });
   if (!evaluation.ok) throw new Error(evaluation.error || 'KV 引擎计算失败');
+  const initialResult = { ...evaluation };
+  delete initialResult.chart;
   const presetText = spec.preset ? presetLabel(api, spec.preset) : spec.config.model || '自定义配置';
   const title = spec.title || 'PAE KV Cache 计算器';
   const subtitle = spec.subtitle || presetText;
@@ -198,7 +200,7 @@ function buildBootstrap(api, engineHash, spec) {
       engineHash,
       generatedAt: new Date().toISOString(),
     },
-    initialResult: evaluation,
+    initialResult,
   };
 }
 

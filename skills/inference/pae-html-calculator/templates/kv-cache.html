@@ -145,6 +145,7 @@ __PAE_KV_STYLE__
 
       let currentOverrides = clone(SPEC.overrides || {});
       let currentResult = BOOTSTRAP.initialResult;
+      let activePdTab = 'prefill';
       let recalcTimer = 0;
       let baseInfo = null;
 
@@ -382,6 +383,54 @@ __PAE_KV_STYLE__
         ).join('') + '</div>';
       }
 
+      function arcPath(cx, cy, outer, inner, start, end) {
+        const pt = (radius, angle) => [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+        const large = end - start > Math.PI ? 1 : 0;
+        const p0 = pt(outer, start);
+        const p1 = pt(outer, end);
+        const p2 = pt(inner, end);
+        const p3 = pt(inner, start);
+        return 'M' + p0[0].toFixed(2) + ',' + p0[1].toFixed(2) +
+          ' A' + outer + ',' + outer + ' 0 ' + large + ' 1 ' + p1[0].toFixed(2) + ',' + p1[1].toFixed(2) +
+          ' L' + p2[0].toFixed(2) + ',' + p2[1].toFixed(2) +
+          ' A' + inner + ',' + inner + ' 0 ' + large + ' 0 ' + p3[0].toFixed(2) + ',' + p3[1].toFixed(2) + ' Z';
+      }
+
+      function renderDonut(data) {
+        const g = data.gib || {};
+        const hbm = Number(g.npu_hbm) || 0;
+        const consumers = [
+          ['权重(每卡)', Number(g.weight_per_rank) || 0, 'var(--pie-weight)'],
+          ['KV Cache Memory', Number(g.available_kv) || 0, 'var(--pie-kv)'],
+          ['peak activation', Number(g.peak_activation) || 0, 'var(--pie-act)'],
+          ['non-torch', Number(g.non_torch) || 0, 'var(--pie-nontorch)'],
+          ['NPU graph memory', Number(g.npu_graph) || 0, 'var(--pie-os)'],
+          ['OS 预留', Number(g.os_reserved) || 0, 'var(--pie-device-os, var(--seq-3))'],
+        ].filter((item) => item[1] > 0.001).sort((a, b) => b[1] - a[1]);
+        const sum = consumers.reduce((acc, item) => acc + item[1], 0);
+        const rest = hbm - sum;
+        const parts = rest > 0.01
+          ? consumers.concat([['剩余未分配', rest, 'var(--pie-rest)']])
+          : consumers;
+        const total = parts.reduce((acc, item) => acc + item[1], 0) || 1;
+        const cx = 105, cy = 100, outer = 88, inner = 55;
+        let angle = -Math.PI / 2;
+        let arcs = '';
+        const legend = [];
+        parts.forEach((item, index) => {
+          const fraction = item[1] / total;
+          const next = angle + fraction * Math.PI * 2;
+          arcs += '<path d="' + arcPath(cx, cy, outer, inner, angle, next) + '" fill="' + item[2] + '" stroke="var(--surface)" stroke-width="2" class="donut-slice" data-i="' + index + '"><title>' + esc(item[0] + ': ' + gib(item[1], 3) + ' (' + num(fraction * 100, 1) + '%)') + '</title></path>';
+          legend.push('<div class="legend-item" data-i="' + index + '"><span class="swatch" style="background:' + item[2] + '"></span><span class="lg-name">' + esc(item[0]) + '</span><span class="lg-val">' + esc(gib(item[1], 3)) + '</span><span class="lg-pct">' + esc(num(fraction * 100, 1) + '%') + '</span></div>');
+          angle = next;
+        });
+        return '<div class="kv-donut">' +
+          '<svg viewBox="0 0 210 200" role="img" aria-label="每卡显存构成环形图" class="donut-svg">' + arcs +
+          '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" class="donut-center-val">' + esc(num(hbm, 0)) + '</text>' +
+          '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" class="donut-center-lbl">GiB · 每卡 HBM</text>' +
+          '</svg><div class="donut-legend">' + legend.join('') + '</div></div>';
+      }
+
       function renderKvMemory(data, result) {
         const g = data.gib || {};
         const p = data.pool || {};
@@ -402,13 +451,12 @@ __PAE_KV_STYLE__
           ['单请求最大 token', tokens(p.single_max_tokens)],
         ];
         document.getElementById('kv-memory').innerHTML =
-          '<div class="kv-donut">' +
-            '<div class="budget-formula" style="flex:1 1 100%;margin-top:0">' +
-              '<div class="bf-head">KV Cache Memory</div>' +
-              '<div class="bf-expr">' + expr + '</div>' +
-              '<div class="bf-result">= ' + esc(gib(g.available_kv, 3)) + '</div>' +
-              '<div class="bf-note">weight_source=' + esc(result.weight_source || '—') + ' · preset=' + esc(result.preset || 'custom config') + '</div>' +
-            '</div>' +
+          renderDonut(data) +
+          '<div class="budget-formula" style="margin-top:0">' +
+            '<div class="bf-head">KV Cache Memory</div>' +
+            '<div class="bf-expr">' + expr + '</div>' +
+            '<div class="bf-result">= ' + esc(gib(g.available_kv, 3)) + '</div>' +
+            '<div class="bf-note">weight_source=' + esc(result.weight_source || '—') + ' · preset=' + esc(result.preset || 'custom config') + '</div>' +
           '</div>' +
           '<div class="single-max"><div class="sm-head">单请求最大 token</div><div class="sm-value">' + esc(tokens(p.single_max_tokens)) + '</div><div class="sm-formula"><code>pool.usable_blocks × block_size 与 max_model_len 的引擎约束结果</code></div></div>' +
           '<table class="data budget-table"><thead><tr><th style="text-align:left">KV 池字段</th><th>数值</th></tr></thead><tbody>' +
@@ -431,18 +479,29 @@ __PAE_KV_STYLE__
           ['每 rank max_num_seqs', c.max_num_seqs_per_rank],
           ['KV 池总 token', p.tokens],
         ];
-        document.getElementById('concurrency').innerHTML =
-          '<div class="conc-intro">按原 KV 引擎的有效并发、显存并发、稳态和首波准入口径展示。具体实现与测试位于主项目的 KV 引擎中。</div>' +
-          '<div class="conc-viz">' +
-            '<div class="conc-hero-strip">' +
-              '<div class="conc-hero-card is-primary"><div class="ch-head-row"><span class="ch-eyebrow">有效并发</span><span class="ch-pill">总并发</span></div><div class="ch-value">' + esc(num(c.effective, 0)) + '<span> request</span></div><div class="ch-sub">按当前显存与并行配置计算</div></div>' +
-              '<div class="conc-hero-card"><div class="ch-head-row"><span class="ch-eyebrow">显存并发</span><span class="ch-pill">memory</span></div><div class="ch-value">' + esc(num(c.memory, 0)) + '<span> request</span></div><div class="ch-sub">引擎 KV pool 约束</div></div>' +
-              '<div class="conc-hero-card"><div class="ch-head-row"><span class="ch-eyebrow">KV 池</span><span class="ch-pill">tokens</span></div><div class="ch-value is-sm">' + esc(tokens(p.tokens)) + '<span> tokens</span></div><div class="ch-sub">num_blocks × block_size</div></div>' +
-            '</div>' +
-          '</div>' +
+        const host = document.getElementById('concurrency');
+        const tabBar =
+          '<div class="pd-tabs" role="tablist" aria-label="PD 分离并发预估切换">' +
+          '<button type="button" class="pd-tab' + (activePdTab === 'prefill' ? ' active' : '') + '" data-pd-tab="prefill">P 节点最大并发预估</button>' +
+          '<button type="button" class="pd-tab' + (activePdTab === 'decode' ? ' active' : '') + '" data-pd-tab="decode">D 节点最大并发预估</button>' +
+          '</div>';
+        let charts = '';
+        if (result.chart && window.KVC && KVC.concurrencyCharts) {
+          charts = KVC.concurrencyCharts.render({ ...result.chart, activeTab: activePdTab });
+        }
+        host.innerHTML =
+          tabBar + charts +
+          '<div class="conc-note">仅按显存估算，P 与 D 容量独立，不能相加。混部容量由当前结果中的并发口径给出。</div>' +
+          '<details class="conc-details"><summary>详细计算公式</summary>' +
           '<table class="data conc-table"><thead><tr><th style="text-align:left">并发口径</th><th>数值</th></tr></thead><tbody>' +
           rows.map(([label, value]) => '<tr><td style="text-align:left">' + esc(label) + '</td><td>' + esc(value == null ? '—' : value) + '</td></tr>').join('') +
-          '</tbody></table>';
+          '</tbody></table></details>';
+        host.querySelectorAll('[data-pd-tab]').forEach(function (button) {
+          button.addEventListener('click', function () {
+            activePdTab = button.getAttribute('data-pd-tab') === 'decode' ? 'decode' : 'prefill';
+            renderConcurrency(currentResult.result, currentResult);
+          });
+        });
       }
 
       function renderAssumptions(data, result) {
@@ -556,7 +615,8 @@ __PAE_KV_STYLE__
       });
       document.getElementById('btn-reset').addEventListener('click', resetControls);
       document.getElementById('btn-download').addEventListener('click', downloadJson);
-      render(BOOTSTRAP.initialResult);
+      const initial = ENGINE.evaluate({ preset: SOURCE.preset, config: SOURCE.config, overrides: currentOverrides });
+      render(initial && initial.ok ? initial : BOOTSTRAP.initialResult);
     })();
   </script>
 </body>

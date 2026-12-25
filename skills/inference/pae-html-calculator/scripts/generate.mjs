@@ -10,6 +10,7 @@ const HTML_TEMPLATE_PATH = path.join(SKILL_ROOT, 'templates', 'kv-cache.html');
 const CATALOG_INDEX_PATH = path.join(SKILL_ROOT, 'catalog', 'index.json');
 const CATALOG_TEMPLATE_ROOT = path.join(SKILL_ROOT, 'catalog', 'templates');
 const CATALOG_WEIGHTS_ROOT = path.join(SKILL_ROOT, 'catalog', 'weights');
+const DEFAULT_INTERACTIVE_TEMPLATE = 'deepseek-v4-flash-0731';
 
 const DEFAULT_CONTROLS = [
   'device_type',
@@ -47,13 +48,14 @@ const HELP = `pae-html-calculator 0.2.0
 用法:
   node generate.mjs --list-presets
   node generate.mjs --list-templates
+  node generate.mjs --interactive [--template <id>] [--out kv-cache.html]
   node generate.mjs --template <id> [--overrides '<json>'] [--out kv-cache.html]
   node generate.mjs --preset <id> [--overrides '<json>'] [--out kv-cache.html]
   node generate.mjs --config <config.json> [--overrides '<json>'] [--out kv-cache.html]
   node generate.mjs --spec <spec.json> --out <output.html>
 
 spec 支持字段:
-  title, subtitle, template, preset, config, overrides, controls, cards
+  title, subtitle, interactive, template, preset, config, overrides, controls, cards
 `;
 
 function parseArgs(argv) {
@@ -70,6 +72,10 @@ function parseArgs(argv) {
     }
     if (token === '--list-templates') {
       options.listTemplates = true;
+      continue;
+    }
+    if (token === '--interactive') {
+      options.interactive = true;
       continue;
     }
     if (!token.startsWith('--')) throw new Error(`未知参数: ${token}`);
@@ -178,9 +184,28 @@ function loadTemplate(id) {
   return template;
 }
 
+function loadInteractiveCatalog() {
+  const index = readCatalogIndex();
+  return (index.templates || [])
+    .filter((entry) => entry.status === 'verified')
+    .map((entry) => {
+      const template = loadTemplate(entry.id);
+      return {
+        id: entry.id,
+        name: entry.name,
+        family: entry.family,
+        quant: entry.quant,
+        device: entry.device,
+        input: template.input,
+        weightProfile: template.weightProfile,
+      };
+    });
+}
+
 function resolveSpec(options) {
   const base = options.spec ? readJsonFile(options.spec, 'spec') : {};
   const spec = { ...base };
+  const interactive = Boolean(options.interactive || spec.interactive);
   let template = null;
   if (options.preset) {
     spec.preset = options.preset;
@@ -204,6 +229,13 @@ function resolveSpec(options) {
     spec.config = JSON.parse(JSON.stringify(template.input));
     spec.weightProfile = template.weightProfile;
   }
+  if (interactive && !spec.config && !spec.preset) {
+    const templateId = spec.template || DEFAULT_INTERACTIVE_TEMPLATE;
+    template = loadTemplate(templateId);
+    spec.template = template.id;
+    spec.config = JSON.parse(JSON.stringify(template.input));
+    spec.weightProfile = template.weightProfile;
+  }
   const inlineOverrides = parseInlineJson(options.overrides, 'overrides');
   if (inlineOverrides !== undefined) {
     spec.overrides = { ...(spec.overrides || {}), ...inlineOverrides };
@@ -215,10 +247,12 @@ function resolveSpec(options) {
   if (!spec.preset && !spec.config) {
     throw new Error('spec 必须提供 template、preset 或 config');
   }
-  return { spec, template };
+  const catalog = interactive ? loadInteractiveCatalog() : null;
+  if (interactive) spec.interactive = true;
+  return { spec, template, catalog };
 }
 
-function buildBootstrap(api, engineHash, spec, template) {
+function buildBootstrap(api, engineHash, spec, template, catalog) {
   const evaluation = api.evaluate({
     preset: spec.preset,
     config: spec.config,
@@ -235,6 +269,7 @@ function buildBootstrap(api, engineHash, spec, template) {
   const subtitle = spec.subtitle || presetText;
   return {
     spec: {
+      interactive: Boolean(spec.interactive),
       template: spec.template || null,
       preset: spec.preset || null,
       config: spec.config || null,
@@ -243,6 +278,7 @@ function buildBootstrap(api, engineHash, spec, template) {
       controls: stringList(spec.controls, DEFAULT_CONTROLS),
       cards: stringList(spec.cards, DEFAULT_CARDS),
     },
+    catalog: catalog || null,
     meta: {
       title,
       subtitle,
@@ -283,8 +319,8 @@ function main() {
     process.stdout.write(JSON.stringify(api.listPresets(), null, 2) + '\n');
     return;
   }
-  const { spec, template } = resolveSpec(options);
-  const bootstrap = buildBootstrap(api, hash, spec, template);
+  const { spec, template, catalog } = resolveSpec(options);
+  const bootstrap = buildBootstrap(api, hash, spec, template, catalog);
   const html = renderHtml(bootstrap, bundle, style);
   const outputPath = path.resolve(options.out || 'kv-cache.html');
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });

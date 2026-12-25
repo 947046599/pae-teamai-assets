@@ -16,6 +16,7 @@ __PAE_KV_STYLE__
 .pae-warn-box ul { margin: 0; padding-left: 18px; }
 .pae-empty { color: var(--text-faint); font-size: 12px; }
 .pae-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.model-template-picker select { width: 100%; }
 </style>
 </head>
 <body data-theme="auto">
@@ -35,6 +36,7 @@ __PAE_KV_STYLE__
         <div><span class="eyebrow">CONFIGURATION</span><h2>模型与负载</h2></div>
         <button id="btn-reset" type="button" class="reset">重置</button>
       </div>
+      <fieldset id="model-template-picker" class="model-template-picker" hidden></fieldset>
       <div id="groups"></div>
       <div id="error-bar" class="error-bar" hidden></div>
       <div class="custom-actions">
@@ -109,11 +111,12 @@ __PAE_KV_STYLE__
       const ENGINE = window.PAEKV;
       const SPEC = BOOTSTRAP.spec;
       const META = BOOTSTRAP.meta;
-      const SOURCE = {
+      let currentSource = {
         preset: SPEC.preset || undefined,
         config: SPEC.config || undefined,
         weightProfile: SPEC.weightProfile || undefined
       };
+      let currentTemplateId = SPEC.template || null;
 
       const CONTROL_DEFS = {
         device_type: { label: '芯片选择', type: 'select', options: ['A2', 'A3', '950DT', '950PR', 'A5-DT', 'A5-PR'] },
@@ -149,6 +152,7 @@ __PAE_KV_STYLE__
       ]);
 
       let currentOverrides = clone(SPEC.overrides || {});
+      let currentDefaultOverrides = clone(SPEC.overrides || {});
       let currentResult = BOOTSTRAP.initialResult;
       let activePdTab = 'prefill';
       let recalcTimer = 0;
@@ -273,6 +277,53 @@ __PAE_KV_STYLE__
           fieldset.appendChild(grid);
           host.appendChild(fieldset);
         }
+      }
+
+      function renderModelPicker() {
+        const host = document.getElementById('model-template-picker');
+        const catalog = Array.isArray(BOOTSTRAP.catalog) ? BOOTSTRAP.catalog : [];
+        if (!host || !SPEC.interactive || !catalog.length) return;
+        host.hidden = false;
+        host.innerHTML = '<legend>模型模板（切换后恢复该模型的网站默认值）</legend>' +
+          '<select id="pae-model-template" aria-label="模型模板">' +
+          catalog.map(function (item) {
+            return '<option value="' + esc(item.id) + '">' +
+              esc([item.name, item.quant].join(' · ')) +
+              '</option>';
+          }).join('') +
+          '</select>';
+        const select = document.getElementById('pae-model-template');
+        select.value = currentTemplateId || catalog[0].id;
+        select.addEventListener('change', function () {
+          selectCatalogEntry(select.value);
+        });
+      }
+
+      function selectCatalogEntry(id) {
+        const catalog = Array.isArray(BOOTSTRAP.catalog) ? BOOTSTRAP.catalog : [];
+        const entry = catalog.find(function (item) { return item.id === id; });
+        if (!entry) {
+          renderError('未知模型模板: ' + id);
+          return;
+        }
+        currentTemplateId = entry.id;
+        currentSource = {
+          preset: undefined,
+          config: clone(entry.input),
+          weightProfile: clone(entry.weightProfile)
+        };
+        currentOverrides = {};
+        currentDefaultOverrides = {};
+        baseInfo = ENGINE.describe(currentSource);
+        if (!baseInfo || !baseInfo.ok) {
+          renderError('输入配置无效：' + (baseInfo && baseInfo.error ? baseInfo.error : '未知错误'));
+          return;
+        }
+        document.getElementById('topbar-sub').textContent =
+          META.title + ' · ' + entry.name + ' · engine ' +
+          META.engineVersion + ' · ' + META.engineHash.slice(0, 12);
+        renderControls();
+        evaluateNow();
       }
 
       function collectOverrides() {
@@ -597,9 +648,9 @@ __PAE_KV_STYLE__
 
       function evaluateNow() {
         render(ENGINE.evaluate({
-          preset: SOURCE.preset,
-          config: SOURCE.config,
-          weightProfile: SOURCE.weightProfile,
+          preset: currentSource.preset,
+          config: currentSource.config,
+          weightProfile: currentSource.weightProfile,
           overrides: currentOverrides
         }));
       }
@@ -614,13 +665,23 @@ __PAE_KV_STYLE__
       }
 
       function resetControls() {
-        currentOverrides = clone(SPEC.overrides || {});
+        currentOverrides = clone(currentDefaultOverrides || {});
         renderControls();
         evaluateNow();
       }
 
       function downloadJson() {
-        const payload = { meta: META, spec: { ...SPEC, overrides: currentOverrides }, result: currentResult };
+        const payload = {
+          meta: META,
+          spec: {
+            ...SPEC,
+            template: currentTemplateId || SPEC.template || null,
+            config: currentSource.config || null,
+            weightProfile: currentSource.weightProfile || null,
+            overrides: currentOverrides
+          },
+          result: currentResult
+        };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -634,7 +695,7 @@ __PAE_KV_STYLE__
         renderError('内置 KV 引擎未加载');
         return;
       }
-      baseInfo = ENGINE.describe(SOURCE);
+      baseInfo = ENGINE.describe(currentSource);
       if (!baseInfo || !baseInfo.ok) {
         renderError('输入配置无效：' + (baseInfo && baseInfo.error ? baseInfo.error : '未知错误'));
         return;
@@ -644,6 +705,7 @@ __PAE_KV_STYLE__
       document.documentElement.dataset.theme = theme;
       document.body.dataset.theme = theme;
       document.getElementById('topbar-sub').textContent = META.title + ' · ' + META.subtitle + ' · engine ' + META.engineVersion + ' · ' + META.engineHash.slice(0, 12);
+      renderModelPicker();
       renderControls();
       document.getElementById('groups').addEventListener('input', scheduleRecalc);
       document.getElementById('groups').addEventListener('change', scheduleRecalc);
@@ -654,9 +716,9 @@ __PAE_KV_STYLE__
       document.getElementById('btn-reset').addEventListener('click', resetControls);
       document.getElementById('btn-download').addEventListener('click', downloadJson);
       const initial = ENGINE.evaluate({
-        preset: SOURCE.preset,
-        config: SOURCE.config,
-        weightProfile: SOURCE.weightProfile,
+        preset: currentSource.preset,
+        config: currentSource.config,
+        weightProfile: currentSource.weightProfile,
         overrides: currentOverrides
       });
       render(initial && initial.ok ? initial : BOOTSTRAP.initialResult);

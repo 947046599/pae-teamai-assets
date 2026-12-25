@@ -16,6 +16,10 @@ description: 当用户要求把 Linux ftrace、perf script、Chrome tracing JSON
 - 不要伪造未提供的 trace 指标；生成失败时只报告脚本返回的简短错误并请用户检查输入。
 - 生成的 HTML 不包含任何 `fetch`、XHR、WebSocket 或外链资源；结论区只做本地规则扫描，不调用外部模型。
 
+## 上下文预算
+
+- 正常生成只读取本 `SKILL.md`，并直接运行本 Skill 规定的生成命令；不要搜索工作区、历史会话、`.teamai`、`.codex`、旧 HTML 或其它模块目录。
+
 ## 生成步骤
 
 1. 确认用户给出的本地输入文件路径与期望输出路径。不要用读文件工具查看原始 trace。

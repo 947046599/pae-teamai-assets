@@ -41,6 +41,7 @@ description: 当用户要求把昇腾 Profiling 的 kernel_details CSV、ZIP 或
 
 ## 模型与数据按需加载
 
+- 上下文预算：正常生成只读取本 `SKILL.md`，并直接运行本 Skill 规定的索引或生成命令；不要搜索工作区、历史会话、`.teamai`、`.codex`、旧 HTML 或其它模块目录。
 - 轻量模型索引：`vendor/models/index.json`，只包含 11 个模型的 ID、slug、层数、链族和形态标志。
 - 单模型定义：`vendor/models/<slug>.json`；传 `--model` 时 HTML 只嵌入该文件。
 - 自动识别：先在生成端按命中链族裁剪候选；例如命中 `hc` 时只嵌入 `DeepSeek-V4-Flash/Pro`。链族未知时才嵌入全部 11 个轻量定义。不嵌入大型权重、模板或 Profiling 样例。

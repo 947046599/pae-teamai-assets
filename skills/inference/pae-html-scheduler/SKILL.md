@@ -18,6 +18,7 @@ description: 当用户要求把 vLLM/vllm-ascend 请求调度仿真生成可离�
 
 ## 上下文加载机制
 
+- 上下文预算：正常生成只读取本 `SKILL.md`，并直接运行本 Skill 规定的生成命令；不要搜索工作区、历史会话、`.teamai`、`.codex`、旧 HTML 或其它模块目录。
 1. 本 Skill 的轻量入口只有 `SKILL.md`、`scripts/generate.mjs` 和两份 `references/` 文档。
 2. 数据集由生成器在本地文件系统直接读取，再嵌入生成的 HTML。Agent 上下文只接收输出文件名、模式、请求数和覆盖参数数量。
 3. 需要解释参数或指标时再读取 `references/parameters-and-metrics.md`；需要说明隐私或异常行为时读取 `references/privacy-and-errors.md`。不要一次加载整个目录。

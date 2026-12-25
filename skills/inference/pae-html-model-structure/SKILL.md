@@ -29,6 +29,7 @@ description: 当用户要求模型结构分析图、算子路径、vllm-model-vi
 
 ## 上下文加载规则
 
+- 上下文预算：正常生成只读取本 `SKILL.md`，并直接运行本 Skill 规定的索引或生成命令；不要搜索工作区、历史会话、`.teamai`、`.codex`、旧 HTML 或其它模块目录。
 1. 只运行轻量索引命令，读取模型 ID、名称和计数：
    ```text
    node scripts/generate.mjs --list-models

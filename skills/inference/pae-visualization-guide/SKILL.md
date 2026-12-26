@@ -30,6 +30,8 @@ PAE 不假设存在已部署网页。用户说“打开界面”“我想看图�
 
 用户只问 Profiling 的模型、层数、模块耗时、热算子、通信、chunk 或多卡差异时，不要进入 HTML 生成流程。直接使用 `pae-html-workload/scripts/analyze.mjs` 返回结构化 JSON，再按 JSON 回答。
 
+用户只问 KV、显存、并发或参数覆盖结果时，同样不要生成 HTML。直接使用 `pae-html-calculator/scripts/analyze.mjs` 返回结构化 JSON。
+
 ## 与本地 CLI/MCP 的分工
 
 - 用户要图形界面、交互式调参或可交付报告时，生成 HTML。

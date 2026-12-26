@@ -1,17 +1,44 @@
 ---
 name: pae-html-calculator
-description: 当用户要求生成 KV Cache 等可离线运行的单文件 HTML 计算器、交互式参数页面或计算报告时使用。未指定模型时直接生成与原站同结构的交互页（厂商/模型/权重级联、完整参数分组）；计算必须调用内置 PAE 引擎，禁止让 AI 手写公式。
+description: 当用户询问 KV Cache、显存占用、并发或调参结果，或要求生成离线 HTML 计算器时使用。数值必须由内置 PAE 引擎直接计算；不生成页面也能回答，禁止 AI 手写公式。
 ---
 
-# PAE HTML 计算器生成
+# PAE KV 计算与离线 HTML
 
-根据用户问题生成单文件离线 KV Cache 计算器。当前只接入 KV Cache；其它能力未接入时不要假装支持。
+本 Skill 同时提供两种入口：
+
+- 纯数值问题：运行 `scripts/analyze.mjs`，直接得到结构化 KV 结果并回答。
+- 可视化需求：运行 `scripts/generate.mjs`，生成可离线打开的单文件 HTML。
 
 ## 首步硬规则
 
-正常生成任务的第一条工具调用必须直接执行“最短路径”中的生成命令。命令执行前不得列目录、搜索工作区、读取参考文档、脚本、模板、`vendor`、历史会话或旧 HTML；只有脚本报错后才定位必要文件。
+正常计算或生成任务的第一条工具调用必须直接执行对应“最短路径”中的命令。命令执行前不得列目录、搜索工作区、读取参考文档、脚本、模板、`vendor`、历史会话或旧 HTML；只有脚本报错后才定位必要文件。用户只要数字、结论或调参结果时走 `analyze.mjs`，不要生成 HTML。
 
-## 最短路径
+## 直接计算（优先）
+
+用户问可用 KV、每卡权重、显存预算、并发、修改 TP/DP/EP、长度、量化、spec 或 KV 预算后的结果时，直接运行：
+
+```text
+node scripts/analyze.mjs [--model <模型名|ID>] [--overrides '<json>']
+```
+
+示例：
+
+```text
+node scripts/analyze.mjs
+node scripts/analyze.mjs --model DeepSeek-V4.1-Flash --overrides '{"tp":4,"dp":2,"ep":8,"input_len":8192}'
+node scripts/analyze.mjs --template deepseek-v4-flash-0731 --overrides '{"input_len":8192,"output_len":512}'
+```
+
+- 未指定模型时使用网站默认模型 `DeepSeek-V4-Flash-0731`。
+- `--model` 接收模型名称或模板 ID；也可用 `--template`、`--preset`、`--config`。
+- `--overrides` 使用与离线页面相同的网站参数语义。
+- 输出是 JSON，不写文件、不启动页面、不把完整 config 或权重摘要放入上下文。
+- 回答只引用 JSON 中的 `result.gib`、`result.pool`、`result.concurrency`、`feasibility`、`warnings` 和 `assumptions`，不要自行估算或重算。
+- 计算失败或返回错误时原样说明，不猜结果。
+- 需要查看模型列表时运行 `node scripts/analyze.mjs --list-templates`，只读取命中的条目。
+
+## 离线 HTML 最短路径
 
 1. 用户说“我自己填写参数”“先给我一个计算器”或没有指定模型：
    ```text
@@ -34,16 +61,16 @@ description: 当用户要求生成 KV Cache 等可离线运行的单文件 HTML 
 
 ## 上下文预算（强制）
 
-- 首轮上下文只加载本 `SKILL.md` 和脚本的紧凑 stdout；指定模型时最多再保留一次 `list-templates.mjs` 的筛选结果。
+- 首轮上下文只加载本 `SKILL.md` 和 `analyze.mjs`/`generate.mjs` 的紧凑 stdout；指定模型时最多再保留一次 `list-templates.mjs` 的筛选结果。
 - 不要读取 `vendor/`、`templates/`、`catalog/templates/`、`catalog/weights/`、`catalog/variants.json.gz`、生成后的 HTML、原平台源码或完整模型 config。
 - 不要搜索工作区、历史会话、`.teamai`、`.codex` 或旧 HTML 来寻找示例；生成器已经封装这些信息。
 - 不要批量读取模板文件；只有排查资产损坏时才读取命中的单个模板。
 - 不要把完整模型列表、模板 JSON 或日志原文放进回答；脚本 stdout 已是紧凑摘要。
-- 只有明确需要固定模型时，才用 `--template <id>`；未指定模型时优先用 `--interactive`，避免为了选模型多做搜索。
+- 纯数值问题优先用 `analyze.mjs`；只有明确要页面时才用 `generate.mjs --interactive` 或 `--template`。
 
 ## 强制规则
 
-- AI 只负责调用生成器、传入少量覆盖参数、汇报结果。
+- AI 只负责调用分析器或生成器、传入少量覆盖参数、汇报结果。
 - 禁止在生成脚本或 HTML 中重写显存、KV 池、权重量化、block 或并发公式。
 - 所有计算必须调用 `vendor/kv-engine.bundle.js`。
 - 页面样式必须使用 `vendor/kv-style.css`（来自原 `frontend/kv-calculator/assets/style.css`），不要另写主题。
@@ -74,3 +101,4 @@ description: 当用户要求生成 KV Cache 等可离线运行的单文件 HTML 
 - 不把完整模板目录、vendor 源码或生成 HTML 注入上下文。
 - 不启动原可视化平台或 Docker。
 - 不声称支持调度仿真、Profiling 或 Host HTML。
+- 不为了回答 KV 数值而先生成 HTML。

@@ -554,6 +554,21 @@ function renderHtml(bootstrap, bundle, style, offlineVariants, aligned) {
   return html;
 }
 
+export function evaluateOptions(options = {}) {
+  const runtime = loadKvRuntime();
+  const resolved = resolveSpec(options);
+  const bootstrap = buildBootstrap(
+    runtime.api,
+    runtime.kvc,
+    runtime.hash,
+    resolved.spec,
+    resolved.template,
+    resolved.catalog,
+    resolved.aligned,
+  );
+  return { ...runtime, ...resolved, bootstrap };
+}
+
 function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
@@ -565,21 +580,13 @@ function main() {
     process.stdout.write(`${JSON.stringify(index.templates || [], null, 2)}\n`);
     return;
   }
-  const { api, kvc, bundle, style, hash } = loadKvRuntime();
   if (options.listPresets) {
-    process.stdout.write(JSON.stringify(api.listPresets(), null, 2) + '\n');
+    const runtime = loadKvRuntime();
+    process.stdout.write(JSON.stringify(runtime.api.listPresets(), null, 2) + '\n');
     return;
   }
-  const { spec, template, catalog, offlineVariants, aligned } = resolveSpec(options);
-  const bootstrap = buildBootstrap(
-    api,
-    kvc,
-    hash,
-    spec,
-    template,
-    catalog,
-    aligned,
-  );
+  const evaluated = evaluateOptions(options);
+  const { bootstrap, bundle, style, offlineVariants, aligned, hash } = evaluated;
   const html = renderHtml(bootstrap, bundle, style, offlineVariants, aligned);
   const outputPath = path.resolve(options.out || 'kv-cache.html');
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
@@ -590,9 +597,11 @@ function main() {
   process.stdout.write(`available_kv=${result.gib.available_kv} GiB concurrency=${result.concurrency.effective}\n`);
 }
 
-try {
-  main();
-} catch (error) {
-  process.stderr.write(`pae-html-calculator: ${error && error.message ? error.message : error}\n`);
-  process.exitCode = 1;
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (error) {
+    process.stderr.write(`pae-html-calculator: ${error && error.message ? error.message : error}\n`);
+    process.exitCode = 1;
+  }
 }

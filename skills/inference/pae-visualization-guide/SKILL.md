@@ -26,6 +26,10 @@ PAE 不假设存在已部署网页。用户说“打开界面”“我想看图�
 5. 只有 KV 交互计算器允许在没有具体数据和指定模型时直接运行 `--interactive`。
 6. 生成完成后只需报告输出 HTML 路径、关键计算结果和打开方式，不要把 HTML 正文读回上下文。
 
+## 只问数字时不生成 HTML
+
+用户只问 Profiling 的模型、层数、模块耗时、热算子、通信、chunk 或多卡差异时，不要进入 HTML 生成流程。直接使用 `pae-html-workload/scripts/analyze.mjs` 返回结构化 JSON，再按 JSON 回答。
+
 ## 与本地 CLI/MCP 的分工
 
 - 用户要图形界面、交互式调参或可交付报告时，生成 HTML。

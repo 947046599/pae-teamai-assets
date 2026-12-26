@@ -43,7 +43,7 @@
 - 本地 MCP 模板收在 `pae-local-tools/references/mcp-template.yaml`。
 - `pae-visualization-guide` 只按用户问题选择对应的 `pae-html-*` Skill 生成本地单文件 HTML，不读取平台地址，也不依赖在线页面。
 - `pae-html-calculator`：KV Cache / 显存计算，内置 12 个厂商、85 个模型、186 个权重变体的配置与 checkpoint 摘要；生成页复用原站表单/视图，未指定模型时用 `--interactive` 一步生成与线上同结构的交互页。
-- `pae-html-workload`：AI 负载分析，支持 JSON、CSV、Profiling ZIP、多 rank 索引、模型按链族裁剪与离线 Canvas/表格对拍。
+- `pae-html-workload`：AI 负载分析，提供 `analyze.mjs` 直接查询模型、模块、热算子、通信、chunk 和多卡差异；需要页面时再生成离线 Canvas/表格 HTML。
 - `pae-html-scheduler`：vLLM 调度仿真，支持 JSON / aisbench HTML 输入、覆盖参数、全量交互指标与离线运行。
 - `pae-html-host`：Host 线程调度分析，支持 ftrace、perf script、Chrome JSON、xlsx/csv、gzip/zip 与离线交互。
 - `pae-html-model-structure`：模型算子路径图，按单模型 ID 加载定义与布局，离线内联 X6。

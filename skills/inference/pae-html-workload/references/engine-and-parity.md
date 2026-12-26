@@ -6,6 +6,7 @@
 
 - 计算引擎：`util.js`、`csv.js`、`scanner.js`、`structure-path.js`、`layer-repeat.js`、`seg.js`、`stats.js`、`dataset.js`、`parse.worker.js`
 - 页面渲染：`ui.js`
+- 查询 API：`frontend/query/profiling.js` 原样复制为 `vendor/profiling-query.js`
 - 样式：`frontend/workload-analysis/index.html` 内联 `<style>`
 - 模型数据：从 `models.js` 抽取为逐模型 JSON，展开逻辑由 `vendor/models-runtime.js` 按原算法恢复
 - DOM：从原 `index.html` 的 `<body>` 抽取并内联到模板
@@ -20,6 +21,17 @@
 4. 用原 `PA.ui.init` 与 `PA.ui.mount` 挂载完整解析结果。
 
 离线启动器不实现任何简化公式，只负责解压、组装调用参数和挂载 UI。原 `main.js`、IndexedDB、文件系统授权、分析助手和网络请求不进入生成页。
+
+## 直接分析链
+
+`scripts/analyze.mjs` 不生成 HTML，也不读取 HTML。它加载同一套 `workload-engine.bundle.js`、`workload-ui.js` 和 `profiling-query.js`：
+
+1. `PA.parse.parseFull` 恢复完整算子行，`PA.parse.parseText` 组装结构记录。
+2. `PA.ui.buildProfileFor` 调用页面原始 `buildProfile`，得到模块画像与 chunk。
+3. `PA.profiling.withState(state)` 直接调用原网页查询 API。
+4. CLI 只把聚合后的 JSON 输出给 Agent，原始 CSV 不进入对话上下文。
+
+`snapshot` 返回概览、相位、模块和热算子；`modules`、`hot`、`comm`、`chunks`、`compare-cards` 等动作与网页版查询函数一一对应。
 
 ## 数值对拍
 
@@ -38,10 +50,13 @@
 
 同一次测试还验证压缩与 `--no-compress` 两种载荷路径。
 
+`test/pae-html-workload/analyzer.test.mjs` 直接运行 `analyze.mjs`，验证模型、层数、模块耗时与占比、热算子、筛选和多 rank 查询，并确认输出不含原始 CSV 列。
+
 ## 运行测试
 
 ```text
 node test/pae-html-workload/generator.test.mjs
+node test/pae-html-workload/analyzer.test.mjs
 node test/pae-html-workload/parity.test.mjs
 ```
 

@@ -5,7 +5,7 @@ description: 当分析昇腾 Profiling 的热算子、快慢卡、通信瓶颈�
 
 # Profiling 排查方法
 
-本 Skill 提供判断顺序和分析口径。它本身不执行计算；需要数字时，应读取 PAE 平台导出的聚合结果、现有工具输出，或明确说明缺少数据。
+本 Skill 提供判断顺序和分析口径。需要真实数字时，直接调用同资产包的 `pae-html-workload/scripts/analyze.mjs` 获取聚合 JSON；不要先生成 HTML，也不要把原始 CSV 读进上下文。
 
 ## 上下文预算
 
@@ -35,4 +35,4 @@ description: 当分析昇腾 Profiling 的热算子、快慢卡、通信瓶颈�
 - 跨数据组借数，或把不同模型版本的数据混在一起比较。
 - 只给热算子 Top N，不说明对应的 chunk、卡和层范围。
 
-如果用户想看热算子、慢卡或 chunk 的可视化界面，使用 `pae-visualization-guide` 选择 `pae-html-workload`，生成可离线打开的单文件 HTML；不要在排查 Skill 里一次性加载完整 Profiling 数据，也不要提供在线平台地址。
+用户只问热算子、模块、通信、chunk 或多卡差异时，直接运行 `analyze.mjs` 的 `snapshot`、`modules`、`hot`、`comm`、`chunks` 或 `compare-cards` 动作并依据 JSON 回答。只有用户明确要求图表页面时，才使用 `pae-visualization-guide` 选择 `pae-html-workload` 生成离线 HTML。

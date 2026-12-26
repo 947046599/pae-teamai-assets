@@ -5,7 +5,7 @@
     "workloadDir": "frontend/workload-analysis",
     "indexSha256": "2dcd9b11fca5592caf95a9d763d2afa4875c4dd6f40d7a66c12dee2fffcbd8b7",
     "modelsSha256": "a82bfce208b59ca64e4cf4ad5488ee8783366afc8f22fe89539cf3ab479cd723",
-    "uiSha256": "8007fe248c566cec4a1764588c5930d820ae1c977452a5d56ae5b58a7d03d16b",
+    "uiSha256": "c491ed5dd86e8bfc94a6aca2d64be239596fa95cb9fceee896946395b94ca5c5",
     "files": [
       {
         "path": "js/util.js",
@@ -53,6 +53,11 @@
         "bytes": 5849
       }
     ]
+  },
+  "querySource": {
+    "path": "../query/profiling.js",
+    "sha256": "17e87f896cbdf7ce20322dd756b53b48a17c943bc37c548cd01a8b240ebc47de",
+    "bytes": 57111
   },
   "output": {
     "engineBundleSha256": "5360788c92a4d4f806167ec487b8a774d871e26d77cb2db11f17eeb0323fac99",

@@ -1363,6 +1363,18 @@ function () {
     return null;
   }
 
+  /** 纯计算入口：直接复用页面 buildProfile，供 CLI/MCP 查询同一口径的模块画像。 */
+  function buildProfileFor(viewModel) {
+    if (!viewModel || !viewModel.rec || !viewModel.segs) return null;
+    var previous = vm;
+    vm = viewModel;
+    try {
+      return buildProfile();
+    } finally {
+      vm = previous;
+    }
+  }
+
   /** #2 模型架构示意图（最左列顶部）：每层 1 格按注意类型上色，点击定位到树对应层 */
   function layerTargetSel(g) {
     var rec = vm.rec;
@@ -2728,6 +2740,7 @@ function () {
     toast: toast, confirmBox: confirmBox, progressBox: progressBox,
     dialog: dialog, hideDlg: hideDlg, showDlg: showDlg,
     catOf: catOf, catColor: catColor, selLabel: selLabel,
-    modelPassIndexes: modelPassIndexes, passWindowsOf: passWindowsOf, unitsOf: unitsOf
+    modelPassIndexes: modelPassIndexes, passWindowsOf: passWindowsOf, unitsOf: unitsOf,
+    buildProfileFor: buildProfileFor
   };
 });

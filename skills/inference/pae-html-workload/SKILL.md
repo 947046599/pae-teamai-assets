@@ -1,6 +1,6 @@
 ---
 name: pae-html-workload
-description: 当用户要分析昇腾 Profiling 的模型、层数、模块耗时、热算子、通信、chunk、多卡差异、Host 接口或相位耗时时使用（技能名为历史名，当前仅提供纯分析能力，不生成 HTML）。所有数字必须由内置原引擎直接计算；没有数据时不得猜测。
+description: 当用户要分析或评审昇腾 Profiling 的模型、层数、模块耗时、热算子、通信、chunk、多卡差异、快慢卡、Host 接口或相位耗时时使用（技能名为历史名，当前仅提供纯分析和排查方法，不生成 HTML）。所有数字必须由内置原引擎直接计算；没有数据时只能给排查方法，不得猜测。
 ---
 
 # PAE 负载分析
@@ -59,8 +59,33 @@ node scripts/analyze.mjs --input <data> --action snapshot --top 10 --scope file
 - 只读取本 `SKILL.md` 和 `analyze.mjs` 的 JSON 输出，不读取原始 CSV、完整 ZIP 或其它大文件。
 - 回答必须引用 JSON 里的数值、范围、card、chunk 和 phase，不得自行重算百分比或估算缺失字段。
 - 查询返回 `ok=false` 时按其错误回答，不能换一种算法猜结果。
-- 用户没有提供数据文件时，明确索要本地 Profiling 路径；不要编造数据或空结果。
-- 用户要排查结论时，配合 `pae-profiling-triage` 的方法；用户要界面时，可视化能力已独立，不要在本技能里生成 HTML。
+- 用户没有提供数据文件时，明确索要本地 Profiling 路径；没有实际聚合数据时只能给排查步骤和所需证据，不要编造数据或空结果。
+- 用户要排查结论时，按本文“排查顺序”“证据规则与常见误判”和“排查输出要求”执行；用户要界面时，可视化能力已独立，不要在本技能里生成 HTML。
+
+## 排查顺序
+
+1. 确认范围：调用 `analyze.mjs --action overview` / `snapshot`，确认模型、层数、阶段、参数（`pp`/`tp`/`dp`/`ep`）、卡数、默认卡、`form` 和当前 `scope`。
+2. 先看卡与阶段是否可比：调用 `--action cards` 或 `compare-cards`，检查每张卡的 `pp`、`tp`、`ep`。不同 `pp`（不同 stage）不能直接比较整段 `totalUs`；只有同 stage/同配置的卡才适合做快慢卡对比。
+3. 比较同 chunk 下的卡：用 `--action compare-card-chunks`（或比较 `compare-cards` 输出的 `commUs`、`commCount`、算子差异），区分计算、通信、等待与 Host 下发间隙。
+4. 再看 chunk 分布：用 `--action chunks`、`modules --chunk <n>`、`hot`，观察差异是否集中在少数 chunk 或少数算子。
+5. 定位算子：先用 `--action hot --top N --scope file`；需要具体算子用 `search`、`instances`、`align`。
+6. 涉及通信时用 `--action comm`；当前 `analyze.mjs` 不提供 Host API 查询动作，若需要判断 Host 接口下发且没有外部数据，应明确说明缺少证据，不要猜测。
+
+## 证据规则与常见误判
+
+- 每个数字必须带来源范围：卡、chunk、层、phase 或 scope。
+- `totalUs` 最大不等于慢卡，更不等于通信瓶颈；先确认同 stage 可比性、调用次数和通信核。
+- 同一模型下调用次数差异（例如某卡算子调用次数是另一卡的 3 倍）应归为负载偏斜，不能直接说成“该卡更慢”。
+- `commUs=0` / 没有通信算子、没有对比数据时，不能宣称存在通信瓶颈；通信瓶颈需要通信耗时、跨卡同步或对齐证据。
+- 不根据模型名猜测耗时、带宽、MFU 或设备空闲率。
+- 区分“已观测事实”和“待验证假设”，假设必须写出需要哪项数据或哪个 `analyze.mjs` 动作来验证。
+
+## 排查输出要求
+
+- 先给结论，再给证据表；每条证据标注卡、chunk、层/phase 和单位。
+- 无法确认时写出缺少的数据和下一步查询，不用文字掩盖缺失。
+- 只引用 `analyze.mjs` 返回的字段；需要时给出下一步可执行的命令/动作名称（如 `compare-card-chunks`、`modules --chunk 2`、`comm`）。
+- 完整排查清单见 `references/triage.md`。
 
 ## 强制约束
 
@@ -84,4 +109,4 @@ node scripts/analyze.mjs --input <data> --action snapshot --top 10 --scope file
 - ZIP 无 `ASCEND_PROFILER_OUTPUT`、无 `kernel_detail*.csv` 或多个 rank 名不匹配：复用原页面错误口径，例如「该目录缺少 kernel_detail*.csv，无法解析」。
 - JSON 非法、rank 缺少 CSV/rows、CSV 解析失败或结构组装失败：退出码 1，仅输出可定位的错误。
 
-详细输入格式见 `references/input-format.md`；引擎复用与对拍口径见 `references/engine-and-parity.md`。
+详细输入格式见 `references/input-format.md`；排查清单见 `references/triage.md`；引擎复用与对拍口径见 `references/engine-and-parity.md`。

@@ -1,7 +1,7 @@
 version: 1
 roles:
   - id: inference
-    description: 推理同学，接收 Profiling 排查等通用推理性能技能
+    description: 推理同学，接收 Profiling 分析、KV 计算、Host 分析和可视化等通用推理性能技能
     resources:
       knowledge: []
       skills: [inference]

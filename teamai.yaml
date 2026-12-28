@@ -1,5 +1,5 @@
 team: pae-team
-description: PAE 推理负载分析平台 TeamAI 资产仓库
+description: PAE 平台面向程序员的分析能力资产（Profiling、KV/显存、调度仿真、Host、模型结构）
 repo: https://github.com/947046599/pae-teamai-assets
 provider: github
 language: zh

@@ -1,6 +1,8 @@
-# PAE TeamAI 资产包
+# PAE TeamAI 能力资产包
 
-本仓库把 PAE 中适合团队复用的知识、约束、工作流和页面生成能力沉淀为 TeamAI 资产。主项目 [pae-agent-context-memory](https://github.com/947046599/pae-agent-context-memory) 保留原页面源码作为计算逻辑、视觉样式和数值对拍基准；团队运行时不要求部署在线平台，所有可视化统一由各生成 Skill 产出可离线打开的单文件 HTML。
+本仓库把 [PAE 平台](https://gitcode.com/Eco-Sphere/pae-agent-platform) 面向程序员的分析能力沉淀为 TeamAI 资产，供 Codex、Claude 等 CLI Agent 直接复用。计算与解析全部来自随资产打包的原平台源码快照，不要求部署在线平台、Docker 或后端服务。
+
+资产只覆盖平台的使用能力：Profiling 负载分析、KV Cache / 显存计算、调度仿真、Host trace 分析、模型结构可视化及离线 HTML 生成。平台自身开发相关的内容（助手上下文记忆、平台扩展、评审 Agent、扩展工作流）不属于本资产包。
 
 ## 目录
 
@@ -10,51 +12,35 @@
 ├─ manifest/
 │  ├─ roles.yaml                      # 角色及其命名空间
 │  └─ projects.yaml                   # 项目及其命名空间
-├─ skills/
-│  ├─ inference/                      # 推理同学角色
-│  │  ├─ pae-html-calculator/
-│  │  ├─ pae-html-host/
-│  │  ├─ pae-html-model-structure/
-│  │  ├─ pae-html-scheduler/
-│  │  ├─ pae-html-workload/
-│  │  ├─ pae-profiling-triage/
-│  │  └─ pae-visualization-guide/
-│  └─ pae/                            # AI 负载分析平台项目
-│     ├─ pae-platform-extension/
-│     ├─ pae-context-memory/
-│     └─ pae-local-tools/
-├─ rules/
-│  └─ pae/
-│     ├─ pae-data-boundary.md
-│     └─ pae-extension-contract.md
-├─ agents/
-│  └─ pae/
-│     └─ pae-reviewer.yaml
-└─ workflows/
-   └─ pae/
-      └─ pae-add-capability/
+└─ skills/
+   └─ inference/                      # 推理同学角色：平台能力技能
+      ├─ pae-html-calculator/         # KV Cache / 显存计算
+      ├─ pae-html-workload/           # Profiling 负载分析
+      ├─ pae-html-scheduler/          # vLLM 调度仿真
+      ├─ pae-html-host/               # Host 线程调度分析
+      ├─ pae-html-model-structure/    # 模型算子路径图
+      ├─ pae-profiling-triage/        # Profiling 排查口径
+      └─ pae-visualization-guide/     # 离线可视化导航
 ```
 
-- `manifest/roles.yaml` 定义角色 `inference`，它接收 `skills/inference/`，包括分析排查方法和离线 HTML 生成导航。
-- `manifest/projects.yaml` 定义项目 `pae`，它接收 `skills/pae/`、`rules/pae/`、`agents/pae/` 和 `workflows/pae/`。
-- 成员通过 `teamai roles set inference` 或在团队清单中分配角色；PAE 工作区通过 `teamai projects set pae` 激活项目。
-- 成员实际收到角色命名空间与当前激活项目命名空间的并集。
-- 架构、上下文记忆、扩展约定和数据边界文档收在对应 Skill 的 `references/` 中。
-- 本地 MCP 模板收在 `pae-local-tools/references/mcp-template.yaml`。
-- `pae-visualization-guide` 只按用户问题选择对应的 `pae-html-*` Skill 生成本地单文件 HTML，不读取平台地址，也不依赖在线页面。
-- `pae-html-calculator`：KV Cache / 显存计算，可用 `analyze.mjs` 直接返回模型、预算、KV 池与并发 JSON；需要页面时用 `--interactive` 生成原站同结构离线 HTML。
-- `pae-html-workload`：AI 负载分析，提供 `analyze.mjs` 直接查询模型、模块、热算子、通信、chunk 和多卡差异；需要页面时再生成离线 Canvas/表格 HTML。
-- `pae-html-scheduler`：vLLM 调度仿真，支持 JSON / aisbench HTML 输入、覆盖参数、全量交互指标与离线运行。
-- `pae-html-host`：Host 线程调度分析，支持 ftrace、perf script、Chrome JSON、xlsx/csv、gzip/zip 与离线交互。
-- `pae-html-model-structure`：模型算子路径图，按单模型 ID 加载定义与布局，离线内联 X6。
-- 所有离线页面均不依赖 npm 包、Docker、后端服务或运行时外网。Agent 先按意图只选一个 Skill，再读取该 Skill 的轻量索引或单条数据；禁止一次加载全部 85 个 KV 模板、全部模型结构或完整 vendor 源码。
+## 能力清单
 
-## 与运行时 Skill 的区别
+- `pae-html-calculator`：KV Cache / 显存计算。`scripts/analyze.mjs` 直接返回模型、显存预算链、KV 池与并发 JSON；`scripts/generate.mjs` 生成离线 HTML 计算器，内置 85 个模型模板与 186 个权重变体。
+- `pae-html-workload`：解析昇腾 Profiling（CSV / JSON / ZIP），`scripts/analyze.mjs` 返回模型、层数、模块耗时、热算子、通信、chunk 与多卡差异聚合结果；`scripts/generate.mjs` 生成离线分析报告 HTML。
+- `pae-html-scheduler`：vLLM / vllm-ascend 请求调度仿真，支持 JSON 与 aisbench HTML 输入，按参数覆盖输出 TTFT / TPOT / 吞吐 what-if 页面。
+- `pae-html-host`：解析 ftrace、perf script、Chrome tracing JSON、xlsx / csv 等 Host CPU trace，生成离线线程调度分析 HTML。
+- `pae-html-model-structure`：按模型 ID 生成算子路径图离线 HTML，内置 9 个模型定义与 8 份结构数据，页面内可切换模型与版本。
+- `pae-profiling-triage`：Profiling 排查顺序与证据口径（先认快慢卡，再区分计算、通信与 Host 下发），不提供虚构数字。
+- `pae-visualization-guide`：按用户想看的图表或接口选择对应的 `pae-html-*` Skill。
 
-- 主项目的在线页面和 `skills/` 运行时 Skill 保留为源码参考与测试基准，不作为团队使用入口。
-- 本仓库的 `skills/` 是 TeamAI 下发给 CLI Agent 的 Skill；离线生成 Skill 通过 Node 标准库脚本读取本地输入并调用随资产打包的原页面引擎，不依赖原平台或浏览器对象。
-- 需要命令行聚合结果时可使用主项目的 `tools/pae-local/`；需要交付可交互页面时，使用对应的 `pae-html-*` Skill。
+所有离线页面均不依赖 npm 包、Docker、后端服务或运行时外网。Agent 先按意图只选一个 Skill，再读取该 Skill 的轻量索引或单条数据；禁止一次加载全部模板、模型结构或完整 vendor 源码。纯数字或结论问题优先使用对应 Skill 的 `analyze.mjs`，只有确实需要交互页面时才生成 HTML。
+
+## 清单与下发
+
+- `manifest/roles.yaml` 定义角色 `inference`，它接收 `skills/inference/` 下的全部平台能力 Skill。
+- `manifest/projects.yaml` 保留项目 `pae` 供 `teamai projects set pae` 激活，不再附带平台研发资产。
+- 成员通过 `teamai roles set inference` 或在接入时选择 `inference` 角色获得全部能力 Skill；成员实际收到角色命名空间与当前激活项目命名空间的并集。
 
 ## 使用方式
 
-本仓库本身就是 TeamAI 团队资产仓库。成员执行 `teamai init https://github.com/947046599/pae-teamai-assets` 接入后，按 `manifest/roles.yaml` 和 `manifest/projects.yaml` 下发资源。`skills/pae/pae-local-tools/references/mcp-template.yaml` 含 `__PAE_REPO__` 和 `__PAE_ROOTS__` 占位符，使用前替换为实际仓库路径和允许访问的数据目录。
+本仓库本身就是 TeamAI 团队资产仓库。成员执行 `teamai init https://github.com/947046599/pae-teamai-assets` 接入后，按 `manifest/roles.yaml` 下发能力 Skill；需要标记项目上下文时执行 `teamai projects set pae`。各 Skill 的脚本只使用 Node.js 标准库，输入本地文件路径后即可离线运行。

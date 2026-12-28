@@ -14,7 +14,7 @@
 }
 ```
 
-- aisbench Plotly HTML；生成器调用 `vendor/parser.js` 的 `parseAisbenchHtml` 解析，口径与 `tools/pae-local` 一致。
+- aisbench Plotly HTML；生成器调用 `vendor/parser.js` 的 `parseAisbenchHtml` 解析，口径与原平台 `frontend/vllm-scheduler/js/parser.js` 一致。
 
 字段口径：
 
@@ -41,7 +41,7 @@
 | `longTh` | `long_prefill_token_threshold` | `0` | 单请求单步 chunk 上限，0 为不限 |
 | `maxPP` | `max_num_partial_prefills` | 固定 `1` | 昇腾强制值；只允许传 `1` |
 | `policy` | `scheduling_policy` | `fcfs` | `fcfs` 或 `srf` 短请求优先 |
-| `srfTh` | `srf_threshold` | 初始标定 `round(ISL)`；`pae-local` 基例为 `256` | SRF 短请求 ISL 阈值 |
+| `srfTh` | `srf_threshold` | 初始标定 `round(ISL)`；基例为 `256` | SRF 短请求 ISL 阈值 |
 | `longMaxWaitMs` | `long_max_wait_ms` | `0` | SRF 长请求等待上限，毫秒，0 为不限 |
 | `prefixCache` | `prefix_cache`, `enable_prefix_caching` | `true` | 前缀缓存开关，仅作用于抢占恢复起点 |
 | `prefixHit` | `prefix_cache_hit` | `0.8` | 抢占恢复时可复用的前缀比例，范围 0..1 |
@@ -72,7 +72,7 @@
 
 生成页面先执行与原页面一致的 `init()`：加载数据集、按默认 ISL/OSL/CV 标定、填入建议参数并运行第一次仿真。随后启动桥把覆盖值写入同一批 DOM 控件，再调用原 `VPA.applyParams` 重标定和重仿真。未显式设置的建议值不会因覆盖 `isl`/`osl` 自动重算，这与用户在页面里手动改这些输入框的行为一致。
 
-`tpot` 在覆盖对象中使用秒，与原引擎和 `pae-local` 一致；页面输入框显示毫秒，启动桥会乘 1000。`mode` 不会因只传 `rate` 或 `clientC` 被偷偷改变，需要切换到达模式时请显式传 `mode`。
+`tpot` 在覆盖对象中使用秒，与原引擎一致；页面输入框显示毫秒，启动桥会乘 1000。`mode` 不会因只传 `rate` 或 `clientC` 被偷偷改变，需要切换到达模式时请显式传 `mode`。
 
 ## 标定与仿真指标
 
@@ -103,8 +103,7 @@
 8. TPOT 分布：仿真。
 9. 左侧完整参数区、警示、基线对比、模块复位和全局复位。
 
-## 与原引擎及 pae-local 的关系
+## 与原引擎的关系
 
 - 生成的 HTML 直接执行随资产交付的原 `engine.js`、`parser.js`、`charts.js`、`app.js`，不是近似重实现。
-- `pae-local` 的 `pae_scheduler_simulate` 也调用同一 `frontend/vllm-scheduler/js/engine.js`，参数名与本 Skill 的规范名对齐。
 - 唯一不参与逐项对拍的是墙钟耗时 `wallMs`；其余核心字段对同一数据集和有效参数应完全相等。

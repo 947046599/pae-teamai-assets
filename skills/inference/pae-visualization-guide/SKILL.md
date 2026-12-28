@@ -32,8 +32,8 @@ PAE 不假设存在已部署网页。用户说“打开界面”“我想看图�
 
 用户只问 KV、显存、并发或参数覆盖结果时，同样不要生成 HTML。直接使用 `pae-html-calculator/scripts/analyze.mjs` 返回结构化 JSON。
 
-## 与本地 CLI/MCP 的分工
+## 与直接分析脚本的分工
 
 - 用户要图形界面、交互式调参或可交付报告时，生成 HTML。
-- 用户只要命令行聚合结果、Top N 或 MCP 调用时，使用 `pae-local-tools`，不要为了纯文本需求额外生成 HTML。
+- 用户只要聚合结果、Top N 或 JSON 时，直接使用对应 Skill 的 `analyze.mjs`（`pae-html-calculator`、`pae-html-workload`），不要为了纯文本需求额外生成 HTML。
 - 原有线上页面源码仅作为计算逻辑和视觉样式的校验基准，不作为团队使用入口。

@@ -54,6 +54,10 @@ node scripts/analyze.mjs --input <trace> --action threads --q kworker
 
 输出是 JSON：`{ ok, action, input: { file, bytes, format }, result }`。`result` 中的指标来自原分析器，回答只引用 JSON 里的数值、`warnings` 和 `summary`，不要自行估算、重算百分比或补造缺失字段。分析失败时只转述脚本返回的 `error`，不猜结果。
 
+`summary.topThreads` 已经包含 Top N 线程的 `runningUs`、`preemptUs`、`resourceUs`、`irqUs`、`switches`、`migrations` 等核心指标；只有需要 PID 号、`byCpu`、`preemptBy` 或 `irqBy` 时才额外调用 `thread --name ...` / `--pid ...`。
+
+`summary.threadCount` 是按 `comm` 聚合的线程组数；`summary.taskCount` 是任务/PID 记录数；线程对象的 `pidCount` 是该 comm 下的 PID 数量。
+
 ## 上下文预算（强制）
 
 - 正常分析只读取本 `SKILL.md` 并直接运行 `analyze.mjs`；不要读取原始 trace、完整线程数组、`vendor/` 源码、历史会话、`.teamai` 或旧报告。

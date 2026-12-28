@@ -34,7 +34,7 @@ node scripts/analyze.mjs --template deepseek-v4-flash-0731 --overrides '{"input_
 - `--overrides` 是与离线页面一致的网站参数语义。常用键：`device_type`、`num_npus`、`tp`、`dp`、`ep`、`pp`、`input_len`、`output_len`、`max_model_len`、`max_num_batched_tokens`、`gpu_memory_utilization`、`block_size`、`spec_type`、`num_speculative_tokens`、`kv_cache_dtype`、`enable_dsa_cp`、`kv_cache_memory_gb`。
 - 只传 `tp` 且未传 `dp` 时，会按模板默认卡数 `num_npus` 推导 DP（例如默认 8 卡、`tp=4` 得到 `dp=2`）；同时传 `tp` 与 `dp` 时按给定值校验。
 - 默认设备是 `950DT`；A2 机器需要显式传 `"device_type":"A2"`，默认 HBM 为 64 GiB。
-- `input_len` 是原始请求长度，引擎会按模板口径校准；实际生效值看 `assumptions.input_len_effective`。
+- `input_len` 是原始请求长度（见 `overrides.input_len`），引擎会按模板口径校准；`assumptions.input_len` 与 `assumptions.input_len_effective` 是校准后值。
 - 需要模型目录时运行 `node scripts/list-templates.mjs --model <关键词>`（或运行 `node scripts/analyze.mjs --list-templates`），只读取命中的条目。
 
 输出是 JSON：`{ ok, template, model, variant, engine, overrides, weight_source, result }`。`result` 中的关键字段：
@@ -44,7 +44,8 @@ node scripts/analyze.mjs --template deepseek-v4-flash-0731 --overrides '{"input_
 - `result.pool.tokens`：KV 池 token 数；`result.pool.num_blocks` / `usable_blocks`
 - `result.concurrency.effective`：最大有效并发；`effective_per_rank` 为每卡口径；`memory` 为显存口径
 - `result.feasibility`：`feasible`、`physical_fit`、`startup_fit`、`reasons`
-- `result.warnings` 与 `assumptions`：告警与生效参数（含设备、`num_npus`、`tp`、`dp`、`ep`、`input_len_effective`、`max_model_len`、`gpu_memory_utilization`）
+- `result.warnings` 与 `assumptions`：告警与生效参数（含设备、`num_npus`、`tp`、`input_len_effective`、`max_model_len`、`gpu_memory_utilization`）
+- `result.combo`：`dp`/`tp`/`ep` 组合（`assumptions` 不重复列 `dp`/`ep`，看 `combo`）
 
 回答只引用 JSON 中的这些字段，不要自行估算、重算百分比或补造缺失字段；计算失败或返回 `ok=false` 时原样转述 `error`，不猜结果。
 

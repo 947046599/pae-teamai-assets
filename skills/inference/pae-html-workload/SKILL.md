@@ -49,7 +49,10 @@ node scripts/analyze.mjs --input <data> --action snapshot --top 10 --scope file
 - `input.ranks` 是整个输入中的 rank 数量；`input.selectedRank` 只是当前代表分析的 rank，不要混用。
 - `result.overview` 给出模型、层数、`stages`、`chunks`、相位摘要、卡片范围和 `defaultCard`。
 - `result.modules` / `result.hot_ops` 等带 `scope`、`card`、`cardKey`、`chunkCount` 时才表示对应统计范围。
+- `cards[]` 里的 `pp/tp/ep/dp` 是目录名里的 rank 下标（如 `pp=0/1` 表示 stage 序号），不是并行度；并行规模看 `input` / 目录名含义。
+- `scope=file` 或 `scope=current` 只作用于当前代表卡（未传 `--card` 时为 `defaultCard`）；跨卡结论必须用 `compare-cards` / `compare-card-chunks` 并确认各卡 `pp` 相同。
 - 热算子并列时按原查询返回顺序列出，回答中应说明“并列”而不是强行区分名次。
+- Top N 边界可能截断同耗时并列项；需要确认并列时先把 `--top` 放大（例如 10）再复核。
 
 执行规则：
 

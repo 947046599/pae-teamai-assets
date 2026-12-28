@@ -2,7 +2,7 @@
 
 本仓库把 [PAE 平台](https://gitcode.com/Eco-Sphere/pae-agent-platform) 面向程序员的分析能力沉淀为 TeamAI 资产，供 Codex、Claude 等 CLI Agent 直接复用。计算与解析全部来自随资产打包的原平台源码快照，不要求部署在线平台、Docker 或后端服务。
 
-资产只覆盖平台的使用能力：Profiling 负载分析、KV Cache / 显存计算、调度仿真、Host trace 分析、模型结构可视化及离线 HTML 生成。平台自身开发相关的内容（助手上下文记忆、平台扩展、评审 Agent、扩展工作流）不属于本资产包。`pae-html-calculator`、`pae-html-workload`、`pae-html-host` 已剥离 HTML 生成，只保留 Agent 可直接调用的分析能力；可视化入口由独立可视化技能与 `pae-html-workbench` 承载（`pae-html-` 前缀为兼容保留的历史名）。
+资产只覆盖平台的使用能力：Profiling 负载分析、KV Cache / 显存计算、调度仿真、Host trace 分析、模型结构可视化及离线 HTML 生成。平台自身开发相关的内容（助手上下文记忆、平台扩展、评审 Agent、扩展工作流）不属于本资产包。`pae-html-calculator`、`pae-html-workload`、`pae-html-host` 已剥离 HTML 生成，只保留 Agent 可直接调用的分析能力；所有可视化入口统一由 `pae-html-workbench` 承载（`pae-html-` 前缀为兼容保留的历史名）。
 
 ## 目录
 
@@ -18,8 +18,7 @@
       ├─ pae-html-workload/           # Profiling 负载分析（纯分析）
       ├─ pae-html-host/               # Host 线程调度分析（纯分析）
       ├─ pae-html-workbench/          # 离线工作台：数据组 + 全部可视化入口
-      ├─ pae-profiling-triage/        # Profiling 排查口径
-      └─ pae-visualization-guide/     # 离线可视化导航
+      └─ pae-profiling-triage/        # Profiling 排查口径
 ```
 
 ## 能力清单
@@ -27,9 +26,8 @@
 - `pae-html-calculator`：KV Cache / 显存计算。`scripts/analyze.mjs` 直接返回模型、显存预算链、KV 池与并发 JSON，内置 85 个模型模板与 186 个权重变体；不生成 HTML。
 - `pae-html-workload`：解析昇腾 Profiling（CSV / JSON / ZIP），`scripts/analyze.mjs` 返回模型、层数、模块耗时、热算子、通信、chunk 与多卡差异聚合结果；不生成 HTML。
 - `pae-html-host`：解析 ftrace、perf script、Chrome tracing JSON、xlsx / csv 等 Host CPU trace；`scripts/analyze.mjs` 直接返回摘要、Top 线程、线程/PID 明细与 CPU 分核聚合 JSON；不生成 HTML。
-- `pae-html-workbench`：单文件离线工作台，也是全部可视化能力的统一入口。页面内新建数据组，挂载 Profiling 目录、服务化日志、请求分布图、实测结果和 Host CPU 文件，再从工作台打开 AI 负载分析、显存计算、调度仿真、模型结构或 Host 分析；数据只保存在当前页内存，刷新后需要重新选择。调度仿真与模型结构页面已内嵌在工作台中，不再提供独立 HTML 生成技能。
+- `pae-html-workbench`：单文件离线工作台，也是全部可视化能力和可视化导航的统一入口。页面内新建数据组，挂载 Profiling 目录、服务化日志、请求分布图、实测结果和 Host CPU 文件，再从工作台打开 AI 负载分析、显存计算、调度仿真、模型结构或 Host 分析；数据只保存在当前页内存，刷新后需要重新选择。调度仿真与模型结构页面已内嵌在工作台中，不再提供独立 HTML 生成技能。
 - `pae-profiling-triage`：Profiling 排查顺序与证据口径（先认快慢卡，再区分计算、通信与 Host 下发），不提供虚构数字。
-- `pae-visualization-guide`：按用户想看的界面导航到 `pae-html-workbench`；所有可视化统一从工作台进入。
 
 所有离线页面均不依赖 npm 包、Docker、后端服务或运行时外网。Agent 先按意图只选一个 Skill，再读取该 Skill 的轻量索引或单条数据；禁止一次加载全部模板、模型结构或完整 vendor 源码。纯数字或结论问题优先使用对应 Skill 的 `analyze.mjs`，只有确实需要交互页面时才生成 HTML。
 

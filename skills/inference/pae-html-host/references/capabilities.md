@@ -1,11 +1,16 @@
 # 能力、输入与指标口径
 
-## 生成入口
+## 入口
 
 ```text
+node scripts/analyze.mjs --input <trace> --action <summary|threads|thread|pids|cpus> [选项]
 node scripts/generate.mjs --input <trace> --out <html> [--top N]
 node scripts/generate.mjs --help
 ```
+
+`scripts/analyze.mjs` 是纯分析入口：只依赖 Node.js 标准库，直接读取本地路径，通过内置 `vendor/host-analyzer.js` 解析，返回结构化 JSON（`summary`、`threads`、`thread`、`pids` 或 `cpus`），不生成 HTML。所有数字都来自原分析器，不重写公式。
+
+`scripts/analyze.mjs` 返回的 `summary` 包含总体摘要和 Top N 线程；`threads` 按指定指标返回 Top N 线程；`thread` 返回匹配线程的聚合指标和 PID 明细（含 `byCpu`、`preemptBy`、`irqBy`）；`pids` 返回 Top N PID，可选 `--cpu` 看单核；`cpus` 按 CPU 核汇总 `byCpu` 中的原始时长/次数/切换/迁移字段。所有动作都限制 `--top`（1..200）。
 
 `scripts/generate.mjs` 只依赖 Node.js 标准库。它直接读取 `--input` 指向的本地路径，通过内置 `vendor/host-analyzer.js` 解析，再把原 CSS、格式化、图表、离线交互脚本和本次分析结果内联到单个 HTML。
 

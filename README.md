@@ -29,7 +29,7 @@
 - `pae-html-calculator`：KV Cache / 显存计算。`scripts/analyze.mjs` 直接返回模型、显存预算链、KV 池与并发 JSON；`scripts/generate.mjs` 生成离线 HTML 计算器，内置 85 个模型模板与 186 个权重变体。
 - `pae-html-workload`：解析昇腾 Profiling（CSV / JSON / ZIP），`scripts/analyze.mjs` 返回模型、层数、模块耗时、热算子、通信、chunk 与多卡差异聚合结果；`scripts/generate.mjs` 生成离线分析报告 HTML。
 - `pae-html-scheduler`：vLLM / vllm-ascend 请求调度仿真，支持 JSON 与 aisbench HTML 输入，按参数覆盖输出 TTFT / TPOT / 吞吐 what-if 页面。
-- `pae-html-host`：解析 ftrace、perf script、Chrome tracing JSON、xlsx / csv 等 Host CPU trace，生成离线线程调度分析 HTML。
+- `pae-html-host`：解析 ftrace、perf script、Chrome tracing JSON、xlsx / csv 等 Host CPU trace；`scripts/analyze.mjs` 直接返回摘要、Top 线程、线程/PID 明细与 CPU 分核聚合 JSON，`scripts/generate.mjs` 生成离线线程调度分析 HTML。
 - `pae-html-model-structure`：按模型 ID 生成算子路径图离线 HTML，内置 9 个模型定义与 8 份结构数据，页面内可切换模型与版本。
 - `pae-html-workbench`：单文件离线工作台。页面内新建数据组，挂载 Profiling 目录、服务化日志、请求分布图、实测结果和 Host CPU 文件，再从工作台打开 AI 负载分析、显存计算、调度仿真、模型结构或 Host 分析；数据只保存在当前页内存，刷新后需要重新选择。
 - `pae-profiling-triage`：Profiling 排查顺序与证据口径（先认快慢卡，再区分计算、通信与 Host 下发），不提供虚构数字。

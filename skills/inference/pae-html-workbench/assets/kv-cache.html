@@ -11452,6 +11452,8 @@ body::after { background: var(--pie-weight); bottom: -300px; left: -180px; opaci
     let totalFull = 0;
     for (const t of tensors) {
       if (!(t.bytes > 0)) continue;
+      const copies = Math.max(1, Math.trunc(Number(t.count) || 1));
+      const scaledBytes = t.bytes * copies;
       const mtp = isMtpTensor(t.name, mainLayers);
       if (mtp && !enableMtp) continue;
       const mod = classifyTensor(t.name);
@@ -11490,12 +11492,12 @@ body::after { background: var(--pie-weight); bottom: -300px; left: -180px; opaci
       }
       if (lm) sig.layers.add(Number(lm[1]));
       if (em) sig.experts.add(Number(em[1]));
-      sig.count += 1;
-      sig.bytes += t.bytes;
-      g.count += 1;
-      g.full_bytes += t.bytes;
-      g.per_bytes += t.bytes / divisor;
-      totalFull += t.bytes;
+      sig.count += copies;
+      sig.bytes += scaledBytes;
+      g.count += copies;
+      g.full_bytes += scaledBytes;
+      g.per_bytes += scaledBytes / divisor;
+      totalFull += scaledBytes;
     }
     // 每个 signature(权重 / weight_scale / weight_offset / scale …)各占一行:
     // 量化辅助张量也单独计算,模块名后缀区分。

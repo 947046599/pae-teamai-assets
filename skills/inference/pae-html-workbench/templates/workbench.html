@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pae-html-workbench">
+<title>PA 离线工作台</title>
+<style>
+:root {
+  --bg: #f4f7fb;
+  --panel: #ffffff;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --text: #172033;
+  --muted: #667085;
+  --accent: #2563eb;
+  --accent-soft: #eef4ff;
+  --ok: #067647;
+  --bad: #b42318;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font: 14px/1.55 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+button, input { font: inherit; }
+button { color: inherit; }
+.topbar {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 24px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.logo {
+  width: 28px; height: 28px; border-radius: 7px;
+  display: grid; place-items: center;
+  background: var(--accent); color: #fff;
+  font-size: 12px; font-weight: 800;
+}
+.top-meta { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.top-pill {
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-weight: 650;
+}
+main#home { max-width: 1440px; margin: 0 auto; padding: 28px 28px 44px; }
+main#home[hidden] { display: none; }
+.eyebrow { margin: 0; color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .08em; }
+h1 { margin: 4px 0 8px; font-size: 30px; line-height: 1.2; }
+.lead { margin: 0; max-width: 980px; color: var(--muted); }
+.section-title { margin: 26px 0 8px; font-size: 13px; color: #475467; font-weight: 700; }
+.group-cards {
+  display: flex; gap: 16px; overflow-x: auto;
+  padding: 6px 2px 14px; align-items: stretch;
+}
+.group-card {
+  width: 268px; min-width: 268px; min-height: 184px;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--panel);
+  cursor: pointer; transition: border-color .15s, box-shadow .15s;
+}
+.group-card:hover { border-color: #b8c5d9; }
+.group-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.group-head { display: flex; align-items: center; gap: 8px; }
+.group-head h2 {
+  flex: 1; margin: 0; font-size: 18px; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.badge {
+  flex: 0 0 auto; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700;
+}
+.icon-btn {
+  border: 0; background: transparent; color: var(--muted);
+  cursor: pointer; padding: 2px 5px; border-radius: 4px; line-height: 1;
+}
+.icon-btn:hover { background: #f1f5f9; color: #111827; }
+.group-sources { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 28px; }
+.empty-src { margin: 2px 0; color: var(--muted); font-size: 12px; }
+.source-row {
+  display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line); border-radius: 6px;
+  padding: 5px 7px; font-size: 12px; background: #fbfcfe;
+}
+.source-row b { flex: 0 0 auto; font-size: 12px; font-weight: 650; }
+.source-row span { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.source-row button {
+  border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0 2px; line-height: 1;
+}
+.source-row button:hover { color: var(--bad); }
+.add-source {
+  width: 100%; margin-top: auto; padding: 8px 10px;
+  border: 1px dashed var(--line-strong); border-radius: 6px;
+  background: #fbfcfe; cursor: pointer; font-size: 13px;
+}
+.add-source:hover { border-color: var(--accent); color: var(--accent); background: #f7faff; }
+.group-summary {
+  margin: 0; padding: 5px 8px; border-radius: 6px;
+  background: #f0f9ff; color: #175cd3; font-size: 12px;
+}
+.new-group {
+  width: 230px; min-width: 230px; display: grid; place-items: center;
+  border: 1px dashed var(--line-strong); border-radius: 8px;
+  background: #fff; color: #344054; cursor: pointer;
+  font-size: 15px; font-weight: 650;
+}
+.new-group:hover { border-color: var(--accent); color: var(--accent); }
+.feature-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+  margin-top: 10px;
+}
+.feature-card {
+  min-height: 174px; display: flex; flex-direction: column; gap: 8px;
+  padding: 16px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel);
+}
+.feature-card.disabled { opacity: .56; }
+.feature-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tag {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 5px;
+  font-size: 11px; font-weight: 700;
+}
+.tag.load { background: #eef2ff; color: #3538cd; }
+.tag.mem { background: #ecfdf3; color: #067647; }
+.tag.sched { background: #fff4e5; color: #b54708; }
+.tag.model { background: #eef4ff; color: #175cd3; }
+.tag.host { background: #f4f0ff; color: #5925dc; }
+.kind { color: #98a2b3; font-size: 11px; }
+.feature-card h3 { margin: 2px 0 0; font-size: 17px; }
+.feature-card p { margin: 0; flex: 1; color: var(--muted); font-size: 13px; }
+.open-btn {
+  align-self: flex-start; border: 0; background: transparent;
+  padding: 4px 0; color: var(--text); font-weight: 750; cursor: pointer; font-size: 14px;
+}
+.open-btn:hover { color: var(--accent); }
+.modal-wrap {
+  position: fixed; inset: 0; z-index: 60; padding: 20px;
+  display: grid; place-items: center; background: rgba(15, 23, 42, .36);
+}
+.modal-wrap[hidden] { display: none; }
+.modal {
+  width: min(580px, 94vw); max-height: 84vh; overflow: auto;
+  border-radius: 10px; background: #fff; padding: 18px;
+  box-shadow: 0 22px 60px rgba(15, 23, 42, .24);
+}
+.modal-head { display: flex; align-items: center; gap: 10px; }
+.modal-head h3 { flex: 1; margin: 0; font-size: 18px; }
+.modal-body { margin-top: 12px; color: var(--muted); font-size: 13px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.btn {
+  padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 6px;
+  background: #fff; cursor: pointer;
+}
+.btn:hover { background: #f8fafc; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: #1d4ed8; }
+.btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+.modal-choice { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.choice {
+  display: block; width: 100%; text-align: left; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 7px; background: #fff; cursor: pointer;
+}
+.choice:hover { border-color: var(--accent); background: #f8fbff; }
+.choice:disabled { opacity: .5; cursor: not-allowed; }
+.choice b { display: block; color: var(--text); margin-bottom: 2px; }
+.choice span { display: block; color: var(--muted); font-size: 12px; }
+.field { width: 100%; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px; margin-top: 8px; }
+.viewer { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: #fff; }
+.viewer[hidden] { display: none; }
+.viewer-bar {
+  flex: 0 0 50px; height: 50px; display: flex; align-items: center; gap: 12px;
+  padding: 0 16px; border-bottom: 1px solid var(--line); background: #fff;
+}
+.back-btn {
+  border: 1px solid var(--line-strong); background: #fff; border-radius: 6px;
+  padding: 6px 12px; cursor: pointer; font-weight: 600;
+}
+.back-btn:hover { background: #f8fafc; }
+#viewerTitle { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#viewerGroup[hidden] { display: none; }
+#viewerFrame { flex: 1; width: 100%; border: 0; background: #fff; }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  z-index: 80; max-width: min(760px, 92vw); padding: 9px 16px;
+  border-radius: 8px; background: #172033; color: #fff; font-size: 13px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .28);
+}
+.toast[hidden] { display: none; }
+.toast.ok { background: #067647; }
+.toast.bad { background: #b42318; }
+@media (max-width: 1100px) { .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) {
+  .topbar { padding: 0 14px; }
+  main#home { padding: 20px 14px 34px; }
+  h1 { font-size: 25px; }
+  .feature-grid { grid-template-columns: 1fr; }
+  .top-meta .top-note { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">PA</span><span>工作台</span></div>
+  <div class="top-meta"><span class="top-pill">离线版</span><span class="top-note">数据只在本页内存</span></div>
+</header>
+
+<main id="home">
+  <p class="eyebrow">WORKSPACE</p>
+  <h1>工作台</h1>
+  <p class="lead">每个框是一组相关联的数据。新建数据组后，在当前组添加 Profiling、服务化日志、请求分布图、实测结果或 Host CPU 文件。数据只在当前页面内存中，刷新后需要重新选择。</p>
+
+  <h2 class="section-title">数据组</h2>
+  <div id="groupCards" class="group-cards"></div>
+
+  <h2 class="section-title">分析能力</h2>
+  <div class="feature-grid">
+    <article class="feature-card">
+      <div class="feature-head"><span class="tag load">负载</span><span class="kind">本地解析</span></div>
+      <h3>AI负载分析</h3>
+      <p>查看当前数据组已挂载的 Profiling：模型分层与算子耗时。</p>
+      <button class="open-btn" data-feature="workload">打开</button>
+    </article>
+    <article class="feature-card">
+      <div class="feature-head"><span class="tag mem">显存</span><span class="kind">内置引擎</span></div>
+      <h3>显存计算</h3>
+      <p>估算每 rank 可用 KV、权重与并发。当前组挂载 Profiling 后会尝试预填模型与并行参数。</p>
+      <button class="open-btn" data-feature="kv">打开</button>
+    </article>
+    <article class="feature-card">
+      <div class="feature-head"><span class="tag sched">调度</span><span class="kind">内置引擎</span></div>
+      <h3>调度仿真</h3>
+      <p>按请求分布图调整 mnbt / mns，查看 TTFT、TPOT；服务化日志与实测结果会一并带入。</p>
+      <button class="open-btn" data-feature="scheduler">打开</button>
+    </article>
+    <article class="feature-card">
+      <div class="feature-head"><span class="tag model">模型</span><span class="kind">静态目录</span></div>
+      <h3>模型结构分析</h3>
+      <p>按模型和版本查看算子路径。内置 9 个模型定义，页面内可切换模型与版本。</p>
+      <button class="open-btn" data-feature="model">打开</button>
+    </article>
+    <article class="feature-card">
+      <div class="feature-head"><span class="tag host">Host</span><span class="kind">选文件</span></div>
+      <h3>Host分析</h3>
+      <p>解析当前数据组的 ftrace / cpu_trace_all / xlsx / csv，查看线程 Top N 与打断、迁移。</p>
+      <button class="open-btn" data-feature="host">打开</button>
+    </article>
+  </div>
+</main>
+
+<div id="modal" class="modal-wrap" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button id="modalClose" class="icon-btn" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+    <div id="modalActions" class="modal-actions"></div>
+  </div>
+</div>
+
+<div id="viewer" class="viewer" hidden>
+  <div class="viewer-bar">
+    <button id="viewerBack" class="back-btn" type="button">← 返回工作台</button>
+    <strong id="viewerTitle"></strong>
+    <span id="viewerGroup" class="badge" hidden></span>
+  </div>
+  <iframe id="viewerFrame" title="PA 离线分析视图"></iframe>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+__WB_SCHEDULER_PARSER_JS__
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var ASSETS_B64 = {
+    workload: '__WB_WORKLOAD_B64__',
+    kv: '__WB_KV_B64__',
+    scheduler: '__WB_SCHEDULER_B64__',
+    host: '__WB_HOST_B64__',
+    model: '__WB_MODEL_B64__'
+  };
+  var GENERATED_AT = '__WB_GENERATED_AT__';
+  var WORKLOAD_PAYLOAD_TOKEN = '__WB_WORKLOAD_' + 'PAYLOAD__';
+  var WORKLOAD_META_TOKEN = '__WB_WORKLOAD_' + 'META__';
+
+  var SOURCE_DEFS = [
+    {
+      id: 'profiling', short: 'Profiling', label: 'Profiling 目录', dir: true,
+      hint: '选择含 ASCEND_PROFILER_OUTPUT 的整模型目录；多卡时选含多个 dp*_pp*_tp*_..._rank* 子目录的那一层。'
+    },
+    {
+      id: 'log', short: '服务化日志', label: '服务化日志', accept: '.log,.txt',
+      hint: 'vLLM / vLLM-Ascend 启动日志（.log / .txt），用于填充调度仿真参数。'
+    },
+    {
+      id: 'plot', short: '请求分布图', label: '请求分布图', accept: '.html,.htm',
+      hint: 'aisbench 导出的 Plotly HTML（.html / .htm），用于调度仿真的请求负载。'
+    },
+    {
+      id: 'stats', short: '实测结果', label: '实测结果', accept: '.txt,.log,.md,.markdown,.csv',
+      hint: 'aisbench 打屏 / 汇总文本，用于在调度仿真页作为观测锚点。'
+    },
+    {
+      id: 'host', short: 'Host 文件', label: 'Host CPU 文件',
+      hint: '选择一个文件：cpu_trace_all / ftrace / perf script / Chrome tracing JSON / xlsx / csv。'
+    }
+  ];
+  var SOURCE_MAP = {};
+  SOURCE_DEFS.forEach(function (s) { SOURCE_MAP[s.id] = s; });
+
+  var state = { groups: [], activeId: null };
+  var assetCache = {};
+  var pendingSummary = {};
+  var viewerOnLoad = null;
+  var toastTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function decodeBase64Utf8(b64) {
+    var bin = atob(b64 || '');
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  function getAsset(name) {
+    if (!assetCache[name]) assetCache[name] = decodeBase64Utf8(ASSETS_B64[name]);
+    return assetCache[name];
+  }
+
+  function safeJson(value) {
+    return JSON.stringify(value)
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+  }
+
+  function replaceToken(html, token, value) {
+    if (html.indexOf(token) < 0) throw new Error('内嵌页面缺少占位符 ' + token);
+    return html.split(token).join(value);
+  }
+
+  function showToast(message, kind) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = message || '';
+    el.className = 'toast' + (kind ? ' ' + kind : '');
+    el.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, kind === 'bad' ? 6500 : 3800);
+  }
+
+  function activeGroup() {
+    for (var i = 0; i < state.groups.length; i += 1) {
+      if (state.groups[i].id === state.activeId) return state.groups[i];
+    }
+    return null;
+  }
+
+  function groupById(id) {
+    for (var i = 0; i < state.groups.length; i += 1) {
+      if (state.groups[i].id === id) return state.groups[i];
+    }
+    return null;
+  }
+
+  function nextGroupName() {
+    var n = state.groups.length + 1;
+    var used = {};
+    state.groups.forEach(function (g) { used[g.name] = true; });
+    while (used['数据组 ' + n]) n += 1;
+    return '数据组 ' + n;
+  }
+
+  function createGroup(silent) {
+    var group = {
+      id: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+      name: nextGroupName(),
+      members: {},
+      summary: null,
+      parallel: null,
+      _summaryPromise: null
+    };
+    state.groups.push(group);
+    state.activeId = group.id;
+    renderGroups();
+    if (!silent) showToast('已新建「' + group.name + '」', 'ok');
+    return group;
+  }
+
+  function closeModal() {
+    $('modal').hidden = true;
+  }
+
+  function openModal(title, buildBody, actions) {
+    $('modalTitle').textContent = title || '';
+    var body = $('modalBody');
+    var acts = $('modalActions');
+    body.textContent = '';
+    acts.textContent = '';
+    buildBody(body, acts);
+    (actions || [['关闭', '', closeModal]]).forEach(function (item) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn' + (item[1] ? ' ' + item[1] : '');
+      btn.textContent = item[0];
+      btn.onclick = item[2];
+      acts.appendChild(btn);
+    });
+    $('modal').hidden = false;
+  }
+
+  function openRename(group) {
+    openModal('重命名数据组', function (body) {
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'field';
+      input.maxLength = 40;
+      input.value = group.name;
+      body.appendChild(input);
+      body._input = input;
+      setTimeout(function () { input.focus(); input.select(); }, 0);
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') save();
+      });
+      function save() {
+        var name = String(input.value || '').trim();
+        if (!name) return;
+        group.name = name;
+        closeModal();
+        renderGroups();
+        showToast('已重命名为「' + name + '」', 'ok');
+      }
+      body._save = save;
+    }, [
+      ['取消', '', closeModal],
+      ['保存', 'primary', function () { if ($('modalBody')._save) $('modalBody')._save(); }]
+    ]);
+  }
+
+  function openDelete(group) {
+    openModal('删除数据组', function (body) {
+      var p = document.createElement('p');
+      p.textContent = '删除「' + group.name + '」会清除本页内存中该组已选文件和识别结果，不可恢复。';
+      body.appendChild(p);
+    }, [
+      ['取消', '', closeModal],
+      ['删除', 'danger', function () {
+        var index = -1;
+        for (var i = 0; i < state.groups.length; i += 1) {
+          if (state.groups[i].id === group.id) { index = i; break; }
+        }
+        if (index >= 0) state.groups.splice(index, 1);
+        if (state.activeId === group.id) {
+          state.activeId = state.groups[index] ? state.groups[index].id : (state.groups[index - 1] ? state.groups[index - 1].id : null);
+        }
+        closeModal();
+        renderGroups();
+        showToast('已删除「' + group.name + '」', 'ok');
+      }]
+    ]);
+  }
+
+  function openAddSource(group, def) {
+    openModal('添加数据源', function (body) {
+      var p = document.createElement('p');
+      p.style.margin = '0';
+      p.textContent = '添加到「' + group.name + '」。每种数据源一组只能挂一份。';
+      body.appendChild(p);
+      var list = document.createElement('div');
+      list.className = 'modal-choice';
+      SOURCE_DEFS.forEach(function (src) {
+        var filled = !!group.members[src.id];
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice';
+        btn.disabled = filled;
+        var b = document.createElement('b');
+        b.textContent = filled ? src.label + '（已添加）' : src.label;
+        var s = document.createElement('span');
+        s.textContent = src.hint;
+        btn.appendChild(b);
+        btn.appendChild(s);
+        btn.onclick = function () {
+          if (filled) return;
+          closeModal();
+          pickSourceForGroup(group.id, src);
+        };
+        list.appendChild(btn);
+      });
+      body.appendChild(list);
+    }, [['取消', '', closeModal]]);
+  }
+
+  function pickSourceForGroup(gid, def) {
+    var input = document.createElement('input');
+    input.type = 'file';
+    if (def.dir) {
+      input.multiple = true;
+      input.setAttribute('webkitdirectory', '');
+      input.setAttribute('directory', '');
+    }
+    if (def.accept) input.accept = def.accept;
+    input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+    document.body.appendChild(input);
+    var cleaned = false;
+    function clean() {
+      if (cleaned) return;
+      cleaned = true;
+      if (input.parentNode) input.parentNode.removeChild(input);
+    }
+    input.addEventListener('change', function () {
+      var files = Array.prototype.slice.call(input.files || []);
+      clean();
+      if (!files.length) return;
+      var group = groupById(gid);
+      if (!group) return;
+      if (def.dir) {
+        var rel = String(files[0].webkitRelativePath || files[0].name || '');
+        var rootName = rel.split('/')[0] || 'Profiling';
+        group.members.profiling = { files: files, label: rootName };
+        group.summary = null;
+        group.parallel = null;
+        group._summaryPromise = null;
+        showToast('已挂载 Profiling：' + rootName + '（' + files.length + ' 个文件）', 'ok');
+      } else {
+        group.members[def.id] = { file: files[0], label: files[0].name };
+        showToast('已挂载 ' + def.label + '：' + files[0].name, 'ok');
+      }
+      renderGroups();
+    });
+    window.addEventListener('focus', function onFocus() {
+      window.removeEventListener('focus', onFocus);
+      setTimeout(clean, 2000);
+    });
+    input.click();
+  }
+
+  function makeSourceRow(group, def) {
+    var member = group.members[def.id];
+    var row = document.createElement('div');
+    row.className = 'source-row';
+    var b = document.createElement('b');
+    b.textContent = def.short;
+    var span = document.createElement('span');
+    span.textContent = member.label || '';
+    span.title = member.label || '';
+    var rm = document.createElement('button');
+    rm.type = 'button';
+    rm.title = '移除 ' + def.label;
+    rm.textContent = '✕';
+    rm.onclick = function (e) {
+      e.stopPropagation();
+      delete group.members[def.id];
+      if (def.id === 'profiling') {
+        group.summary = null;
+        group.parallel = null;
+        group._summaryPromise = null;
+      }
+      renderGroups();
+      showToast('已移除 ' + def.label, 'ok');
+    };
+    row.appendChild(b);
+    row.appendChild(span);
+    row.appendChild(rm);
+    return row;
+  }
+
+  function renderGroups() {
+    var host = $('groupCards');
+    if (!host) return;
+    host.textContent = '';
+    state.groups.forEach(function (group) {
+      var active = group.id === state.activeId;
+      var card = document.createElement('article');
+      card.className = 'group-card' + (active ? ' active' : '');
+      card.setAttribute('data-group-id', group.id);
+      card.addEventListener('click', function (event) {
+        if (event.target && event.target.closest && event.target.closest('button')) return;
+        if (state.activeId === group.id) return;
+        state.activeId = group.id;
+        renderGroups();
+      });
+
+      var head = document.createElement('div');
+      head.className = 'group-head';
+      var title = document.createElement('h2');
+      title.textContent = group.name;
+      title.title = '点击重命名';
+      title.style.cursor = 'text';
+      title.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openRename(group);
+      });
+      head.appendChild(title);
+      if (active) {
+        var badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = '当前';
+        head.appendChild(badge);
+      }
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'icon-btn';
+      del.title = '删除数据组';
+      del.setAttribute('aria-label', '删除数据组');
+      del.textContent = '✕';
+      del.onclick = function (e) {
+        e.stopPropagation();
+        openDelete(group);
+      };
+      head.appendChild(del);
+      card.appendChild(head);
+
+      var list = document.createElement('div');
+      list.className = 'group-sources';
+      var count = 0;
+      SOURCE_DEFS.forEach(function (def) {
+        if (!group.members[def.id]) return;
+        count += 1;
+        list.appendChild(makeSourceRow(group, def));
+      });
+      if (!count) {
+        var empty = document.createElement('p');
+        empty.className = 'empty-src';
+        empty.textContent = '还没有数据源';
+        list.appendChild(empty);
+      }
+      card.appendChild(list);
+
+      if (group.summary && group.summary.ok) {
+        var summary = document.createElement('p');
+        summary.className = 'group-summary';
+        summary.textContent = '已识别模型：' + (group.summary.model || '未知') + ' · ' + (group.summary.layers != null ? group.summary.layers + ' 层' : '层数未知');
+        card.appendChild(summary);
+      }
+
+      var add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'add-source';
+      add.textContent = '+ 添加数据源';
+      add.onclick = function (e) {
+        e.stopPropagation();
+        openAddSource(group, null);
+      };
+      card.appendChild(add);
+      host.appendChild(card);
+    });
+
+    var newBtn = document.createElement('button');
+    newBtn.type = 'button';
+    newBtn.className = 'new-group';
+    newBtn.textContent = '+ 新建数据组';
+    newBtn.onclick = function () { createGroup(false); };
+    host.appendChild(newBtn);
+  }
+
+  function parseRankName(name) {
+    var m = /^dp(\d+)_pp(\d+)_tp(\d+)_dcp(\d+)_ep(\d+)_rank(\d+)_/.exec(String(name || ''));
+    if (!m) return null;
+    return { dp: +m[1], pp: +m[2], tp: +m[3], dcp: +m[4], ep: +m[5], rn: +m[6] };
+  }
+
+  async function buildProfilingPlan(group) {
+    var prof = group.members.profiling;
+    if (!prof || !prof.files || !prof.files.length) throw new Error('当前数据组未挂载 Profiling 目录');
+    var rootName = prof.label || 'Profiling';
+    var files = prof.files;
+    var re = /(?:^|\/)ASCEND_PROFILER_OUTPUT\/(kernel_detail[^/]*\.csv)$/i;
+    var byDir = {};
+    for (var i = 0; i < files.length; i += 1) {
+      var rel = String(files[i].webkitRelativePath || files[i].name || '').replace(/\\/g, '/');
+      var m = re.exec(rel);
+      if (!m) continue;
+      var prefix = rel.slice(0, m.index);
+      var parts = prefix.split('/').filter(Boolean);
+      var dirName = parts.length > 1 ? parts.slice(1).join('/') : rootName;
+      var prev = byDir[dirName];
+      if (!prev) {
+        byDir[dirName] = { file: files[i], name: m[1] };
+      } else if (String(m[1]).toLowerCase() === 'kernel_details.csv'
+        && String(prev.name).toLowerCase() !== 'kernel_details.csv') {
+        byDir[dirName] = { file: files[i], name: m[1] };
+      }
+    }
+    var dirs = Object.keys(byDir);
+    if (!dirs.length) {
+      throw new Error('未找到 ASCEND_PROFILER_OUTPUT/kernel_details*.csv，请选择包含 ASCEND_PROFILER_OUTPUT 的 Profiling 目录');
+    }
+    if (byDir[rootName]) dirs = [rootName];
+    else dirs.sort();
+    var form = dirs.length > 1 ? 'run' : 'whole';
+    var ranks = [];
+    var parallelValues = { dp: {}, tp: {}, pp: {}, ep: {} };
+    for (var j = 0; j < dirs.length; j += 1) {
+      var dir = dirs[j];
+      var item = byDir[dir];
+      var csv = await item.file.text();
+      var rank = parseRankName(String(dir).split('/').pop()) || { dp: 0, pp: 0, tp: 0, dcp: 0, ep: 0, rn: 0 };
+      ['dp', 'tp', 'pp', 'ep'].forEach(function (k) {
+        if (rank[k]) parallelValues[k][rank[k]] = true;
+      });
+      ranks.push({
+        key: form === 'run' ? 'r' + j : 'w0',
+        dir: dir,
+        dp: rank.dp,
+        pp: rank.pp,
+        tp: rank.tp,
+        dcp: rank.dcp,
+        ep: rank.ep,
+        rn: rank.rn,
+        csv: csv
+      });
+    }
+    var parallel = { dp: null, tp: null, pp: null, ep: null };
+    ['dp', 'tp', 'pp', 'ep'].forEach(function (k) {
+      var count = Object.keys(parallelValues[k]).length;
+      if (count > 1) parallel[k] = count;
+    });
+    group.parallel = parallel;
+    var title = rootName + ' · 负载分析';
+    return {
+      payload: {
+        schema: 'pae-workload-offline/v1',
+        id: 'wb-' + Date.now().toString(36),
+        title: title,
+        name: group.name + ' · ' + rootName,
+        form: form,
+        createdAt: new Date().toISOString(),
+        ranks: ranks
+      },
+      rootName: rootName,
+      form: form,
+      parallel: parallel
+    };
+  }
+
+  function gzipTextToBase64(text) {
+    if (typeof CompressionStream === 'undefined') {
+      return Promise.reject(new Error('当前浏览器不支持 gzip 压缩，请使用新版 Chrome / Edge'));
+    }
+    var stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+    return new Response(stream).arrayBuffer().then(function (buffer) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var result = String(reader.result || '');
+          resolve(result.slice(result.indexOf(',') + 1));
+        };
+        reader.onerror = function () { reject(reader.error || new Error('gzip 读取失败')); };
+        reader.readAsDataURL(new Blob([buffer], { type: 'application/octet-stream' }));
+      });
+    });
+  }
+
+  async function buildWorkloadHtml(group, token) {
+    var plan = await buildProfilingPlan(group);
+    var payloadText = JSON.stringify(plan.payload);
+    var stored = await gzipTextToBase64(payloadText);
+    var wrapper = { encoding: 'gzip+base64', data: stored };
+    var meta = {
+      schema: 'pae-workload-bootstrap/v1',
+      title: plan.payload.title,
+      generatedAt: plan.payload.createdAt,
+      wbToken: token || '',
+      engineVersion: 32,
+      engineBundleSha256: '',
+      modelSelection: { mode: 'auto', count: 11, ids: [] },
+      input: {
+        file: plan.rootName,
+        kind: 'directory',
+        bytes: 0,
+        form: plan.form,
+        rankCount: plan.payload.ranks.length,
+        compressed: true,
+        payloadRawBytes: payloadText.length,
+        payloadStoredBytes: stored.length
+      }
+    };
+    var html = getAsset('workload');
+    html = replaceToken(html, WORKLOAD_PAYLOAD_TOKEN, safeJson(wrapper));
+    html = replaceToken(html, WORKLOAD_META_TOKEN, safeJson(meta));
+    return { html: html, plan: plan };
+  }
+
+  function ensureSummary(group) {
+    if (!group || !group.members.profiling) return Promise.resolve(null);
+    if (group.summary && group.summary.ok) return Promise.resolve(group.summary);
+    if (group._summaryPromise) return group._summaryPromise;
+    var token = 'wb-summary-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);
+    group._summaryPromise = new Promise(function (resolve) {
+      var finished = false;
+      var frame = null;
+      var timer = setTimeout(function () { finish(null); }, 25000);
+      function finish(summary) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        delete pendingSummary[token];
+        if (frame && frame.parentNode) frame.parentNode.removeChild(frame);
+        group._summaryPromise = null;
+        if (summary && summary.ok) {
+          group.summary = summary;
+          renderGroups();
+          resolve(summary);
+        } else {
+          resolve(null);
+        }
+      }
+      pendingSummary[token] = finish;
+      buildWorkloadHtml(group, token).then(function (built) {
+        frame = document.createElement('iframe');
+        frame.name = token;
+        frame.title = 'Profiling 识别';
+        frame.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+        frame.srcdoc = built.html;
+        document.body.appendChild(frame);
+      }).catch(function () { finish(null); });
+    });
+    return group._summaryPromise;
+  }
+
+  function normalizeRequests(requests) {
+    var out = [];
+    (requests || []).forEach(function (row, index) {
+      if (!Array.isArray(row) || row.length < 3) throw new Error('请求分布图第 ' + (index + 1) + ' 个请求格式不正确');
+      var arrival = Number(row[0]);
+      var ttft = Number(row[1]);
+      var decode = Number(row[2]);
+      if (![arrival, ttft, decode].every(function (x) { return Number.isFinite(x); })) {
+        throw new Error('请求分布图第 ' + (index + 1) + ' 个请求包含非数字');
+      }
+      if (ttft < 0 || decode < 0) throw new Error('请求分布图第 ' + (index + 1) + ' 个请求包含负数');
+      out.push([arrival, ttft, decode]);
+    });
+    out.sort(function (a, b) { return a[0] - b[0]; });
+    return out;
+  }
+
+  async function buildSchedulerBundle(group) {
+    var plot = group.members.plot;
+    if (!plot) throw new Error('当前数据组未挂载请求分布图（aisbench Plotly HTML）');
+    var plotText = await plot.file.text();
+    var parsed;
+    try {
+      parsed = window.VPP.parseAisbenchHtml(plotText);
+    } catch (error) {
+      throw new Error('请求分布图解析失败：' + (error.message || error));
+    }
+    if (!parsed || !parsed.requests || !parsed.requests.length) {
+      throw new Error('请求分布图没有解析出请求，请确认是 aisbench 导出的 Plotly HTML');
+    }
+    var requests = normalizeRequests(parsed.requests);
+    var conc = Array.isArray(parsed.conc) ? parsed.conc : [];
+    var bundle = {
+      source: 'scheduler',
+      action: 'activated',
+      pdMode: 'colocated',
+      group_id: group.id,
+      group_name: group.name,
+      ready: true,
+      plot: { name: plot.file.name, requests: requests, conc: conc },
+      log: null,
+      stats: null
+    };
+    if (group.members.log) {
+      try {
+        var logText = await group.members.log.file.text();
+        var lp = window.VPP.parseServiceLog(logText);
+        if (lp && lp.found && Object.keys(lp.found).length) {
+          bundle.log = { name: group.members.log.file.name, found: lp.found, stats: lp.stats || {} };
+        }
+      } catch (error) {
+        showToast('服务化日志解析失败，已跳过：' + (error.message || error), 'bad');
+      }
+    }
+    if (group.members.stats) {
+      try {
+        var statsText = await group.members.stats.file.text();
+        var st = window.VPP.parseAisbenchText(statsText);
+        if (st) bundle.stats = { name: group.members.stats.file.name, data: st };
+      } catch (error) {
+        showToast('实测结果解析失败，已跳过：' + (error.message || error), 'bad');
+      }
+    }
+    return bundle;
+  }
+
+  function openViewer(title, html, options) {
+    options = options || {};
+    $('viewerTitle').textContent = title || '';
+    var groupBadge = $('viewerGroup');
+    if (options.groupName) {
+      groupBadge.textContent = options.groupName;
+      groupBadge.hidden = false;
+    } else {
+      groupBadge.hidden = true;
+    }
+    var frame = $('viewerFrame');
+    frame.name = options.frameName || '';
+    viewerOnLoad = options.onLoad || null;
+    frame.onload = function () {
+      var fn = viewerOnLoad;
+      if (typeof fn !== 'function') return;
+      try { fn(frame); } catch (error) { showToast('页面初始化失败：' + (error.message || error), 'bad'); }
+    };
+    $('home').hidden = true;
+    $('viewer').hidden = false;
+    frame.srcdoc = html;
+  }
+
+  function closeViewer() {
+    $('viewer').hidden = true;
+    $('home').hidden = false;
+    var frame = $('viewerFrame');
+    frame.onload = null;
+    viewerOnLoad = null;
+    frame.removeAttribute('srcdoc');
+  }
+
+  async function openWorkload(group) {
+    if (!group) return showToast('请先新建数据组', 'bad');
+    if (!group.members.profiling) return showToast('请先在当前数据组添加 Profiling 目录', 'bad');
+    showToast('正在读取 Profiling 目录…');
+    var token = 'wb-view-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);
+    var built = await buildWorkloadHtml(group, token);
+    pendingSummary[token] = function (summary) {
+      delete pendingSummary[token];
+      if (summary && summary.ok) {
+        group.summary = summary;
+        renderGroups();
+      } else if (summary && summary.error) {
+        showToast('负载分析失败：' + summary.error, 'bad');
+      }
+    };
+    openViewer('AI 负载分析 · ' + built.plan.rootName, built.html, {
+      frameName: token,
+      groupName: group.name
+    });
+  }
+
+  async function openKv(group) {
+    var summary = null;
+    if (group && group.members.profiling) {
+      showToast('正在识别当前组 Profiling 模型…');
+      summary = await ensureSummary(group);
+    }
+    var html = getAsset('kv');
+    openViewer('显存计算', html, {
+      groupName: group ? group.name : '',
+      onLoad: function (frame) {
+        if (!summary || !summary.ok || !summary.model) return;
+        var data = { action: 'refresh', modelId: summary.model };
+        if (group && group.parallel) {
+          ['dp', 'tp', 'pp', 'ep'].forEach(function (k) {
+            if (group.parallel[k] != null) data[k] = group.parallel[k];
+          });
+        }
+        try {
+          frame.contentWindow.postMessage({ type: 'wb-kv-prefill', data: data }, '*');
+        } catch (error) { /* 预填失败不阻塞使用 */ }
+      }
+    });
+  }
+
+  async function openScheduler(group) {
+    if (!group) return showToast('请先新建数据组', 'bad');
+    if (!group.members.plot) return showToast('请先在当前数据组添加请求分布图（aisbench Plotly HTML）', 'bad');
+    showToast('正在读取调度数据源…');
+    var bundle = await buildSchedulerBundle(group);
+    var html = getAsset('scheduler');
+    openViewer('调度仿真', html, {
+      groupName: group.name,
+      onLoad: function (frame) {
+        try { frame.contentWindow.postMessage({ type: 'wb-scheduler-bundle', bundle: bundle }, '*'); } catch (error) {}
+      }
+    });
+  }
+
+  function openModel(group) {
+    openViewer('模型结构分析', getAsset('model'), { groupName: group ? group.name : '' });
+  }
+
+  function openHost(group) {
+    if (!group) return showToast('请先新建数据组', 'bad');
+    if (!group.members.host) return showToast('请先在当前数据组添加 Host CPU 文件', 'bad');
+    var html = getAsset('host');
+    var file = group.members.host.file;
+    openViewer('Host 分析 · ' + file.name, html, {
+      groupName: group.name,
+      onLoad: function (frame) {
+        try { frame.contentWindow.postMessage({ type: 'wb-host-file', file: file }, '*'); } catch (error) {}
+      }
+    });
+  }
+
+  function handleFeature(name) {
+    var group = activeGroup();
+    if (name === 'model') return openModel(group);
+    if (name === 'kv') return openKv(group);
+    if (name === 'workload') {
+      return openWorkload(group).catch(function (error) {
+        showToast('无法打开负载分析：' + (error.message || error), 'bad');
+      });
+    }
+    if (name === 'scheduler') {
+      return openScheduler(group).catch(function (error) {
+        showToast('无法打开调度仿真：' + (error.message || error), 'bad');
+      });
+    }
+    if (name === 'host') return openHost(group);
+  }
+
+  window.addEventListener('message', function (event) {
+    var data = event.data || {};
+    if (data.type === 'wb-workload-ready' && data.token && pendingSummary[data.token]) {
+      var fn = pendingSummary[data.token];
+      delete pendingSummary[data.token];
+      if (typeof fn === 'function') fn(data.summary || null);
+    }
+  });
+
+  document.querySelectorAll('[data-feature]').forEach(function (btn) {
+    btn.addEventListener('click', function () { handleFeature(btn.getAttribute('data-feature')); });
+  });
+  $('viewerBack').addEventListener('click', closeViewer);
+  $('modalClose').addEventListener('click', closeModal);
+  $('modal').addEventListener('click', function (event) {
+    if (event.target === $('modal')) closeModal();
+  });
+  window.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    if (!$('modal').hidden) closeModal();
+    else if (!$('viewer').hidden) closeViewer();
+  });
+
+  createGroup(true);
+})();
+</script>
+</body>
+</html>

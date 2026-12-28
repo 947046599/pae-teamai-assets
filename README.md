@@ -19,6 +19,7 @@
       ├─ pae-html-scheduler/          # vLLM 调度仿真
       ├─ pae-html-host/               # Host 线程调度分析
       ├─ pae-html-model-structure/    # 模型算子路径图
+      ├─ pae-html-workbench/          # 离线工作台：数据组 + 多分析入口
       ├─ pae-profiling-triage/        # Profiling 排查口径
       └─ pae-visualization-guide/     # 离线可视化导航
 ```
@@ -30,6 +31,7 @@
 - `pae-html-scheduler`：vLLM / vllm-ascend 请求调度仿真，支持 JSON 与 aisbench HTML 输入，按参数覆盖输出 TTFT / TPOT / 吞吐 what-if 页面。
 - `pae-html-host`：解析 ftrace、perf script、Chrome tracing JSON、xlsx / csv 等 Host CPU trace，生成离线线程调度分析 HTML。
 - `pae-html-model-structure`：按模型 ID 生成算子路径图离线 HTML，内置 9 个模型定义与 8 份结构数据，页面内可切换模型与版本。
+- `pae-html-workbench`：单文件离线工作台。页面内新建数据组，挂载 Profiling 目录、服务化日志、请求分布图、实测结果和 Host CPU 文件，再从工作台打开 AI 负载分析、显存计算、调度仿真、模型结构或 Host 分析；数据只保存在当前页内存，刷新后需要重新选择。
 - `pae-profiling-triage`：Profiling 排查顺序与证据口径（先认快慢卡，再区分计算、通信与 Host 下发），不提供虚构数字。
 - `pae-visualization-guide`：按用户想看的图表或接口选择对应的 `pae-html-*` Skill。
 

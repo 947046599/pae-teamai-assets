@@ -1,28 +1,28 @@
-#!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { loadKvRuntime } from './kv-runtime.mjs';
+import { loadKvRuntime } from '../kv-runtime.mjs';
 
-const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const HTML_TEMPLATE_PATH = path.join(SKILL_ROOT, 'templates', 'kv-cache.html');
-const LEGACY_HTML_TEMPLATE_PATH = path.join(SKILL_ROOT, 'templates', 'kv-cache-legacy.html');
-const OFFLINE_APP_PATH = path.join(SKILL_ROOT, 'vendor', 'kv-offline-app.bundle.js');
+const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CATALOG_INDEX_PATH = path.join(SKILL_ROOT, 'catalog', 'index.json');
 const CATALOG_VARIANTS_PATH = path.join(SKILL_ROOT, 'catalog', 'variants.json.gz');
 const CATALOG_TEMPLATE_ROOT = path.join(SKILL_ROOT, 'catalog', 'templates');
 const CATALOG_WEIGHTS_ROOT = path.join(SKILL_ROOT, 'catalog', 'weights');
 const DEFAULT_INTERACTIVE_TEMPLATE = 'deepseek-v4-flash-0731';
-const SITE_TITLE = 'KV Cache 容量计算器 · 昇腾 NPU';
+const SITE_TITLE = 'PAE KV Cache 容量计算';
 
 const SITE_OVERRIDE_KEYS = new Set([
   'device_type',
   'npu_hbm_gb',
   'hbm_is_visible',
   'tp',
+  'pp',
+  'pp_layer_partition',
+  'pipeline_parallel_size',
   'ep',
   'dp',
+  'num_npus',
   'max_model_len',
   'max_num_batched_tokens',
   'gpu_memory_utilization',
@@ -71,21 +71,6 @@ const DEFAULT_CARDS = [
   'kv_pool_tokens',
   'max_model_len',
 ];
-
-const HELP = `pae-html-calculator 0.2.0
-
-用法:
-  node generate.mjs --list-presets
-  node generate.mjs --list-templates
-  node generate.mjs --interactive [--template <id>] [--out kv-cache.html]
-  node generate.mjs --template <id> [--overrides '<json>'] [--out kv-cache.html]
-  node generate.mjs --preset <id> [--overrides '<json>'] [--out kv-cache.html]
-  node generate.mjs --config <config.json> [--overrides '<json>'] [--out kv-cache.html]
-  node generate.mjs --spec <spec.json> --out <output.html>
-
-spec 支持字段:
-  title, subtitle, interactive, template, preset, config, overrides, controls, cards
-`;
 
 function parseArgs(argv) {
   const options = { out: 'kv-cache.html' };
@@ -325,6 +310,51 @@ function prepareSiteConfig(kvc, spec) {
     const value = toFiniteNumber(overrides[key], null);
     if (value !== null) serving[key] = value;
   }
+  if (hasOwn(overrides, 'device_type')) input.device_type = String(overrides.device_type);
+  if (hasOwn(overrides, 'num_npus')) {
+    const numNpus = toFiniteNumber(overrides.num_npus, null);
+    if (numNpus !== null) input.num_npus = numNpus;
+  }
+  const ppOverride = hasOwn(overrides, 'pp') ? overrides.pp : overrides.pipeline_parallel_size;
+  const ppSize = toFiniteNumber(ppOverride, toFiniteNumber(serving.pipeline_parallel_size ?? serving.pp, 1));
+  const previousPp = toFiniteNumber(originalServing.pipeline_parallel_size ?? originalServing.pp, 1);
+  delete serving.pp;
+  serving.pipeline_parallel_size = ppSize;
+  if (hasOwn(overrides, 'pp_layer_partition')) {
+    serving.pp_layer_partition = overrides.pp_layer_partition;
+  } else if (ppSize !== previousPp) {
+    delete serving.pp_layer_partition;
+  }
+  const topologyKeys = ['tp', 'dp', 'ep', 'pp', 'pipeline_parallel_size', 'pp_layer_partition', 'num_npus', 'device_type'];
+  if (topologyKeys.some((key) => hasOwn(overrides, key))) {
+    const dev = kvc.device;
+    const dies = dev.diesPerCard(dev.normalizeDeviceFamily(input.device_type));
+    const explicitDp = hasOwn(overrides, 'dp') && overrides.dp !== null && overrides.dp !== ''
+      ? toFiniteNumber(overrides.dp, null)
+      : null;
+    const tp = toFiniteNumber(serving.tp, 1);
+    const numNpus = toFiniteNumber(input.num_npus, null);
+    if (!Number.isSafeInteger(tp) || tp < 1 || !Number.isSafeInteger(ppSize) || ppSize < 1) {
+      throw new Error('TP、PP 须为正整数');
+    }
+    if (explicitDp != null) {
+      if (!Number.isSafeInteger(explicitDp) || explicitDp < 1) throw new Error('DP 须为正整数');
+      serving.dp = explicitDp;
+      serving.tp = tp;
+      serving.pipeline_parallel_size = ppSize;
+      const cards = explicitDp * tp * ppSize / dies;
+      if (Number.isFinite(cards)) input.num_npus = cards;
+    } else {
+      if (!Number.isSafeInteger(numNpus) || numNpus < 1) throw new Error('num_npus 须为正整数');
+      const world = numNpus * dies;
+      if (world % (tp * ppSize) !== 0) {
+        throw new Error(`DP×TP×PP=${tp * ppSize} 与 world_size=${world} 不匹配`);
+      }
+      serving.dp = world / (tp * ppSize);
+      serving.tp = tp;
+      serving.pipeline_parallel_size = ppSize;
+    }
+  }
   if (!hasOwn(overrides, 'ep')
       && (hasOwn(overrides, 'tp') || hasOwn(overrides, 'dp'))
       && Number(originalServing.ep) === Math.max(1, (Number(originalServing.dp) || 1) * (Number(originalServing.tp) || 1))) {
@@ -503,57 +533,6 @@ function buildBootstrap(api, kvc, engineHash, spec, template, catalog, aligned) 
   };
 }
 
-function compactOfflineVariants(document) {
-  const configs = [];
-  const configIndexes = new Map();
-  const variants = {};
-  for (const [key, item] of Object.entries(document.variants || {})) {
-    const config = item && item.config ? item.config : null;
-    const configText = JSON.stringify(config);
-    let configIndex = configIndexes.get(configText);
-    if (configIndex === undefined) {
-      configIndex = configs.length;
-      configIndexes.set(configText, configIndex);
-      configs.push(config);
-    }
-    const compact = {
-      configIndex,
-      weightProfile: item ? item.weightProfile : null,
-    };
-    if (item && item.unavailableReason) compact.unavailableReason = item.unavailableReason;
-    variants[key] = compact;
-  }
-  return {
-    schemaVersion: document.schemaVersion || 1,
-    count: document.count || Object.keys(variants).length,
-    configs,
-    variants,
-  };
-}
-
-function renderHtml(bootstrap, bundle, style, offlineVariants, aligned) {
-  const templatePath = aligned ? HTML_TEMPLATE_PATH : LEGACY_HTML_TEMPLATE_PATH;
-  const template = fs.readFileSync(templatePath, 'utf8');
-  const title = escapeHtml(bootstrap.meta.title);
-  const bootstrapJson = scriptSafeJson(bootstrap);
-  const engineBundle = scriptSafeBundle(bundle);
-  let html = template
-    .replace('__PAGE_TITLE__', () => title)
-    .replace('__PAE_BOOTSTRAP_JSON__', () => bootstrapJson)
-    .replace('__PAE_ENGINE_BUNDLE__', () => engineBundle)
-    .replace('__PAE_KV_STYLE__', () => style);
-  if (aligned) {
-    const offlineApp = scriptSafeBundle(fs.readFileSync(OFFLINE_APP_PATH, 'utf8'));
-    const offlineData = zlib.gzipSync(
-      Buffer.from(JSON.stringify(compactOfflineVariants(offlineVariants)), 'utf8'),
-    ).toString('base64');
-    html = html
-      .replace('__PAE_OFFLINE_APP_BUNDLE__', () => offlineApp)
-      .replace('__PAE_OFFLINE_DATA__', () => offlineData);
-  }
-  return html;
-}
-
 export function evaluateOptions(options = {}) {
   const runtime = loadKvRuntime();
   const resolved = resolveSpec(options);
@@ -569,39 +548,3 @@ export function evaluateOptions(options = {}) {
   return { ...runtime, ...resolved, bootstrap };
 }
 
-function main() {
-  const options = parseArgs(process.argv.slice(2));
-  if (options.help) {
-    process.stdout.write(HELP);
-    return;
-  }
-  if (options.listTemplates) {
-    const index = readCatalogIndex();
-    process.stdout.write(`${JSON.stringify(index.templates || [], null, 2)}\n`);
-    return;
-  }
-  if (options.listPresets) {
-    const runtime = loadKvRuntime();
-    process.stdout.write(JSON.stringify(runtime.api.listPresets(), null, 2) + '\n');
-    return;
-  }
-  const evaluated = evaluateOptions(options);
-  const { bootstrap, bundle, style, offlineVariants, aligned, hash } = evaluated;
-  const html = renderHtml(bootstrap, bundle, style, offlineVariants, aligned);
-  const outputPath = path.resolve(options.out || 'kv-cache.html');
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, html, 'utf8');
-  process.stdout.write(`generated ${outputPath}\n`);
-  process.stdout.write(`engine=${bootstrap.meta.engineVersion} hash=${hash.slice(0, 12)} bytes=${Buffer.byteLength(html)}\n`);
-  const result = bootstrap.initialResult.result;
-  process.stdout.write(`available_kv=${result.gib.available_kv} GiB concurrency=${result.concurrency.effective}\n`);
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    main();
-  } catch (error) {
-    process.stderr.write(`pae-html-calculator: ${error && error.message ? error.message : error}\n`);
-    process.exitCode = 1;
-  }
-}

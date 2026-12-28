@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 
 const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE_PATH = path.join(SKILL_ROOT, 'vendor', 'kv-engine.bundle.js');
-const STYLE_PATH = path.join(SKILL_ROOT, 'vendor', 'kv-style.css');
 
 export function loadKvRuntime() {
   const bundle = fs.readFileSync(ENGINE_PATH, 'utf8');
@@ -22,7 +21,6 @@ export function loadKvRuntime() {
     api: context.PAEKV,
     kvc: context.KVC,
     bundle,
-    style: fs.readFileSync(STYLE_PATH, 'utf8'),
     hash: crypto.createHash('sha256').update(bundle).digest('hex'),
   };
 }

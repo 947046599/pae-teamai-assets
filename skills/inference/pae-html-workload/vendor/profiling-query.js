@@ -511,7 +511,7 @@ function () {
         if (p.sampling) return;
         items.push({ k: p.k, phase: p.phase || null, us: p.d > 0 ? p.d : null });
       });
-    } else if (!st.cardKey && st.profile && st.profile.chunks && st.profile.chunks.length) {
+    } else if (!st.cardKey && !items.length && st.profile && st.profile.chunks && st.profile.chunks.length) {
       st.profile.chunks.forEach(function (ck) {
         var tot = 0, has = false;
         Object.keys(ck.modUs || {}).forEach(function (k) {
@@ -519,7 +519,7 @@ function () {
         });
         items.push({ k: ck.k, phase: ck.phase || null, us: has ? tot : null });
       });
-    } else if (!st.cardKey && rec.form === 'run' && rec.stages && rec.stages[0] && rec.stages[0].passPhases) {
+    } else if (!st.cardKey && !items.length && rec.form === 'run' && rec.stages && rec.stages[0] && rec.stages[0].passPhases) {
       rec.stages[0].passPhases.forEach(function (ph, i) {
         items.push({ k: i + 1, phase: ph || null, us: null });
       });

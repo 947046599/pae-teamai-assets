@@ -1,20 +1,17 @@
 ---
 name: pae-html-host
-description: 当用户询问 Host CPU 调度 trace 的线程时长、被抢占、资源等待、中断、切换、迁移、CPU 分核，或要求把 Linux ftrace、perf script、Chrome tracing JSON、xlsx/csv 生成为离线 HTML 时使用。数值必须由内置原分析器直接计算；不生成页面也能回答，禁止 AI 手写公式。
+description: 当用户询问 Host CPU 调度 trace 的线程时长、被抢占、资源等待、中断、切换、迁移、CPU 分核，或分析 Linux ftrace、perf script、Chrome tracing JSON、xlsx/csv 时使用（技能名为历史名，当前仅提供纯分析能力，不生成 HTML）。数值必须由内置原分析器直接计算；不生成页面也能回答，禁止 AI 手写公式。
 ---
 
-# PAE Host 分析与离线 HTML
+# PAE Host CPU 调度分析
 
-本 Skill 同时提供两种入口：
-
-- 纯分析问题：运行 `scripts/analyze.mjs`，直接得到结构化 JSON 并回答。
-- 可视化需求：运行 `scripts/generate.mjs`，生成可离线打开的单文件 HTML。
+本 Skill 提供纯分析入口：运行 `scripts/analyze.mjs`，直接得到结构化 JSON 并回答；不生成 HTML、不启动页面。
 
 ## 首步硬规则
 
-正常分析或生成任务的第一条工具调用必须直接执行对应“最短路径”中的命令。命令执行前不得列目录、搜索工作区、读取参考文档、脚本、模板、`vendor`、历史会话或旧 HTML；只有脚本报错后才定位必要文件。用户只要数字、结论、排名或对比时走 `analyze.mjs`，不要生成 HTML。
+正常分析任务的第一条工具调用必须直接执行下面的命令。命令执行前不得列目录、搜索工作区、读取参考文档、脚本、`vendor`、历史会话或旧页面；只有脚本报错后才定位必要文件。
 
-## 直接分析（优先）
+## 直接分析
 
 用户问线程耗时、被抢占、资源等待、中断、切换、迁移、哪个线程/CPU 最忙、某个 PID 或线程名详情时，直接运行：
 
@@ -59,40 +56,25 @@ node scripts/analyze.mjs --input <trace> --action threads --q kworker
 
 ## 上下文预算（强制）
 
-- 正常分析只读取本 `SKILL.md` 并直接运行 `analyze.mjs`；不要读取原始 trace、完整线程数组、`vendor/` 源码、生成的 HTML、历史会话、`.teamai` 或旧报告。
+- 正常分析只读取本 `SKILL.md` 并直接运行 `analyze.mjs`；不要读取原始 trace、完整线程数组、`vendor/` 源码、历史会话、`.teamai` 或旧报告。
 - 先缩小范围再取数：Top N、`--q`、`--pid`、`--cpu`、`--sort`；不要把全量线程列表或整份 JSON 日志贴进回答。
-- 需要页面时再运行 `generate.mjs`；不要把生成的 HTML 正文读回上下文。
+- `thread` 动作会返回 `byCpu`、`preemptBy`、`irqBy`，已足够回答抢占来源、中断来源和分核问题，不需要再读原始 trace。
 - 输出已经限制条数；`cpus` 动作只汇总原始时长和次数，不输出百分比。
-
-## 离线 HTML 最短路径
-
-只有用户明确要页面、图表、交互界面或可交付报告时才使用本流程。页面仍使用同一套原引擎和原页面代码。
-
-1. 确认用户给出的本地输入文件路径与期望输出路径。不要用读文件工具查看原始 trace。
-2. 直接执行：
-   ```text
-   node scripts/generate.mjs --input <trace> --out <html> [--top N]
-   ```
-   - `--out` 默认 `host-analysis.html`，必须是 `.html` 文件，且不能覆盖输入文件。
-   - `--top N` 默认 `10`，是打开页面时线程列表的初始显示数量；`N` 必须是 1 到 1,000,000 的正整数。
-3. 脚本只向标准输出打印一行紧凑摘要，例如格式、线程数、任务数、事件数、Top N 和输出文件字节数。把这行摘要与输出 HTML 路径告知用户即可，不要展开原始数据。
-4. 用户要求修改 Top N 或重新生成时，重新执行脚本；不要手工编辑已生成 HTML。
-
-页面能力：线程 Top N、搜索与筛选、PID 明细、抢占/资源等待/中断/迁移指标、CPU 分核切换、Canvas 图表、本地规则重扫；页面沿用网站在线嵌入态，隐藏文件导入控件。
 
 ## 输入与口径
 
-原分析器的完整指标口径见 `references/capabilities.md`。要点：
+完整指标口径见 `references/capabilities.md`。要点：
 
 - 运行时长来自同一 CPU 上 `sched_switch` 区间；IRQ/softirq 时间与运行时间互斥。
 - 被抢占来自 `prev_state=R` 到再次上 CPU；资源等待来自 `prev_state=D` 到 wakeup；wakeup 后到上 CPU 记为可执行。
 - 被中断时间来自该线程占用 CPU 时的硬中断/软中断/嵌套中断栈累计。
 - 迁移来自 `sched_migrate_task` 与跨核上线；idle/swapper 不进入线程 Top N。
+- `cpus=[0,1]` 且某核 `runningUs=0` 仅表示曾在该核发生切换/迁移，不代表在该核运行过。
 - 只有 CPU 切片而无 `sched_switch` 的 Chrome JSON 会按切片估算运行时长，并按原口径给出告警。
 
 ## 错误处理
 
-`analyze.mjs` 失败时输出 `{ "ok": false, "action": "...", "error": "..." }` 并返回非零退出码；`generate.mjs` 失败时向 stderr 输出简短中文错误并返回非零退出码。常见原因：
+`analyze.mjs` 失败时输出 `{ "ok": false, "action": "...", "error": "..." }` 并返回非零退出码。常见原因：
 
 - 输入不存在、是目录或没有读取权限
 - 无法识别为 ftrace / perf script / Chrome trace / 表格
@@ -105,6 +87,5 @@ node scripts/analyze.mjs --input <trace> --action threads --q kworker
 ## 隐私与维护
 
 - 原始 trace 事件、未聚合线程数组不进入回答，也不上传；回答只引用分析器输出。
-- 指标口径、输入格式与页面行为见 `references/capabilities.md`，对拍与维护说明见 `references/parity.md`，隐私边界见 `references/privacy-and-context.md`。
-- `vendor/host-analyzer.js` 是原 `frontend/host-analysis/js/analyzer.js` 的逐字节副本；`analyze.mjs` 与 `generate.mjs` 都只调用它，禁止另写近似公式。
-- 在源码仓库更新原 Host 页面后可运行 `node tools/pae-html-host/build-host-skill.mjs` 同步资产，再运行 `node test/pae-html-host/run-tests.mjs` 验证。
+- `vendor/host-analyzer.js` 是原 `frontend/host-analysis/js/analyzer.js` 的逐字节副本；`analyze.mjs` 只调用它，禁止另写近似公式。
+- 不生成 HTML 可视化页面；可视化能力已与 Host 分析能力拆分。

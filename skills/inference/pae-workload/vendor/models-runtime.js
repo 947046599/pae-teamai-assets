@@ -15,7 +15,7 @@
     }
   }
   if (!catalog || !Array.isArray(catalog.models) || !catalog.semantics) {
-    throw new Error('pae-html-workload: 缺少模型目录');
+    throw new Error('pae-workload: 缺少模型目录');
   }
 
   var PA_MODELS = catalog.models;

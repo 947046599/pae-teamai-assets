@@ -1,6 +1,6 @@
 ---
-name: pae-html-calculator
-description: 当用户询问 KV Cache、显存占用、每卡权重、KV 池、并发或调参结果时使用（技能名为历史名，当前仅提供纯数值计算能力，不生成 HTML）。数值必须由内置 PAE 引擎直接计算；禁止 AI 手写公式。
+name: pae-calculator
+description: 当用户询问 KV Cache、显存占用、每卡权重、KV 池、并发或调参结果时使用。数值必须由内置 PAE 引擎直接计算；禁止 AI 手写公式。
 ---
 
 # PAE KV 与显存计算

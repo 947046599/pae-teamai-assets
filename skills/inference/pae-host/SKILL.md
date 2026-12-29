@@ -1,6 +1,6 @@
 ---
-name: pae-html-host
-description: 当用户询问 Host CPU 调度 trace 的线程时长、被抢占、资源等待、中断、切换、迁移、CPU 分核，或分析 Linux ftrace、perf script、Chrome tracing JSON、xlsx/csv 时使用（技能名为历史名，当前仅提供纯分析能力，不生成 HTML）。数值必须由内置原分析器直接计算；不生成页面也能回答，禁止 AI 手写公式。
+name: pae-host
+description: 当用户询问 Host CPU 调度 trace 的线程时长、被抢占、资源等待、中断、切换、迁移、CPU 分核，或分析 Linux ftrace、perf script、Chrome tracing JSON、xlsx/csv 时使用。数值必须由内置原分析器直接计算；禁止 AI 手写公式。
 ---
 
 # PAE Host CPU 调度分析

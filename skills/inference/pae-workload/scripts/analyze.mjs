@@ -25,7 +25,7 @@ const ACTION_METHODS = {
   align: 'align_op',
 };
 
-const HELP = `pae-html-workload 直接分析
+const HELP = `pae-workload 直接分析
 
 用法:
   node scripts/analyze.mjs --input <data.json|data.zip|data.csv> --action snapshot

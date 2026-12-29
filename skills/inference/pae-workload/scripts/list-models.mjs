@@ -51,6 +51,6 @@ function main() {
 try {
   main();
 } catch (error) {
-  process.stderr.write(`pae-html-workload: ${error && error.message ? error.message : error}\n`);
+  process.stderr.write(`pae-workload: ${error && error.message ? error.message : error}\n`);
   process.exitCode = 1;
 }

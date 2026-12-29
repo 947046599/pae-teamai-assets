@@ -132,6 +132,6 @@ function main() {
 try {
   main();
 } catch (error) {
-  process.stderr.write(`pae-html-calculator: ${error.message || error}\n`);
+  process.stderr.write(`pae-calculator: ${error.message || error}\n`);
   process.exitCode = 1;
 }

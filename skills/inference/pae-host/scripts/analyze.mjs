@@ -29,7 +29,7 @@ const THREAD_SORT_FIELDS = [...METRIC_FIELDS, 'pidCount'];
 const PID_SORT_FIELDS = [...METRIC_FIELDS];
 const CPU_SORT_FIELDS = [...RAW_METRIC_FIELDS];
 
-const HELP = `pae-html-host 直接分析
+const HELP = `pae-host 直接分析
 
 用法:
   node scripts/analyze.mjs --input <trace> [--action summary]

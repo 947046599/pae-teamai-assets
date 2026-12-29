@@ -7,7 +7,7 @@ const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 const INDEX_FILE = path.join(SKILL_ROOT, 'catalog', 'index.json');
 const FILTERS = ['family', 'model', 'quant', 'device', 'status'];
 
-const HELP = `pae-html-calculator 模板索引
+const HELP = `pae-calculator 模板索引
 
 用法:
   node list-templates.mjs [--family <名称>] [--model <关键字>]
@@ -73,6 +73,6 @@ function main() {
 try {
   main();
 } catch (error) {
-  process.stderr.write(`pae-html-calculator: ${error.message || error}\n`);
+  process.stderr.write(`pae-calculator: ${error.message || error}\n`);
   process.exitCode = 1;
 }

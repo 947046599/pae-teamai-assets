@@ -48,9 +48,9 @@ node scripts/generate.mjs [--out workbench.html]
 
 ## 只问数字时不打开工作台
 
-- Profiling 数字或排查结论：使用 `pae-html-workload/scripts/analyze.mjs`，排查方法和证据规则已内置在该技能中。
-- KV / 显存 / 并发：使用 `pae-html-calculator/scripts/analyze.mjs`。
-- Host trace 指标：使用 `pae-html-host/scripts/analyze.mjs`。
+- Profiling 数字或排查结论：使用 `pae-workload/scripts/analyze.mjs`，排查方法和证据规则已内置在该技能中。
+- KV / 显存 / 并发：使用 `pae-calculator/scripts/analyze.mjs`。
+- Host trace 指标：使用 `pae-host/scripts/analyze.mjs`。
 
 ## 本版不包含
 

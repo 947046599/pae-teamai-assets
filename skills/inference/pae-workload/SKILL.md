@@ -16,7 +16,7 @@ description: 当用户要分析或评审昇腾 Profiling 的模型、层数、�
 用户只要数字、结论、排名、瓶颈或对比，直接运行：
 
 ```text
-node scripts/analyze.mjs --input <data.json|data.zip|data.csv> --action <动作> [选项]
+node scripts/analyze.mjs --input <data.json|data.zip|data.csv|dir> --action <动作> [选项]
 ```
 
 最常用的完整分析：
@@ -41,8 +41,11 @@ node scripts/analyze.mjs --input <data> --action snapshot --top 10 --scope file
 | `compare-cards` | 跨卡比较，使用 `--cards` 或 `--a/--b` |
 | `compare-card-chunks` | 按 chunk 跨卡比较快慢 |
 | `instances` / `align` | 算子实例与跨卡对齐 |
+| `get-host-apis` | 某张卡 Host API 耗时 Top N 汇总，可用 `--level` 过滤 `acl` / `node` / `communication` |
+| `search-host-apis` | 在某张卡按 API 名子串搜索，使用 `--q` |
+| `compare-host-apis` | 跨卡比较总耗时或同一 API，使用 `--cards` / `--q` |
 
-常用选项：`--rank <selector>` 选择 ZIP 中的单个 rank，`--model <id|slug>` 指定模型定义，`--card <name|key>` 指定卡，`--top <n>` 限制 Top N，`--scope current|file` 控制统计范围，`--args '<json>'` 透传原查询 API 参数。完整列表运行 `--help` 或 `--list-actions`。
+常用选项：`--rank <selector>` 选择 ZIP / 目录中的单个 rank，`--model <id|slug>` 指定模型定义，`--card <name|key>` 指定卡，`--top <n>` 限制 Top N，`--level <name>` 过滤 Host API 层级，`--scope current|file` 控制统计范围，`--args '<json>'` 透传原查询 API 参数。完整列表运行 `--help` 或 `--list-actions`。
 
 输出是 JSON：`{ ok, action, input: { file, kind, bytes, form, ranks, selectedRank, model, layers, confidence }, result }`。`result` 中的每个数字都必须带范围解释：
 
@@ -59,7 +62,7 @@ node scripts/analyze.mjs --input <data> --action snapshot --top 10 --scope file
 - 只读取本 `SKILL.md` 和 `analyze.mjs` 的 JSON 输出，不读取原始 CSV、完整 ZIP 或其它大文件。
 - 回答必须引用 JSON 里的数值、范围、card、chunk 和 phase，不得自行重算百分比或估算缺失字段。
 - 查询返回 `ok=false` 时按其错误回答，不能换一种算法猜结果。
-- 用户没有提供数据文件时，明确索要本地 Profiling 路径；没有实际聚合数据时只能给排查步骤和所需证据，不要编造数据或空结果。
+- 用户没有提供数据文件或目录时，明确索要本地 Profiling 路径；没有实际聚合数据时只能给排查步骤和所需证据，不要编造数据或空结果。
 - 用户要排查结论时，按本文“排查顺序”“证据规则与常见误判”和“排查输出要求”执行；用户要界面时，可视化能力已独立，不要在本技能里生成 HTML。
 
 ## 排查顺序
@@ -69,7 +72,7 @@ node scripts/analyze.mjs --input <data> --action snapshot --top 10 --scope file
 3. 比较同 chunk 下的卡：用 `--action compare-card-chunks`（或比较 `compare-cards` 输出的 `commUs`、`commCount`、算子差异），区分计算、通信、等待与 Host 下发间隙。
 4. 再看 chunk 分布：用 `--action chunks`、`modules --chunk <n>`、`hot`，观察差异是否集中在少数 chunk 或少数算子。
 5. 定位算子：先用 `--action hot --top N --scope file`；需要具体算子用 `search`、`instances`、`align`。
-6. 涉及通信时用 `--action comm`；当前 `analyze.mjs` 不提供 Host API 查询动作，若需要判断 Host 接口下发且没有外部数据，应明确说明缺少证据，不要猜测。
+6. 涉及通信时用 `--action comm`；判断 Host 接口下发时，用 `get-host-apis` 看慢卡/快卡汇总，用 `search-host-apis --q <接口名> --level <层级>` 下钻，再用 `compare-host-apis --q <接口名> --cards <卡列表>` 比较同一接口。
 
 ## 证据规则与常见误判
 
@@ -77,6 +80,9 @@ node scripts/analyze.mjs --input <data> --action snapshot --top 10 --scope file
 - `totalUs` 最大不等于慢卡，更不等于通信瓶颈；先确认同 stage 可比性、调用次数和通信核。
 - 同一模型下调用次数差异（例如某卡算子调用次数是另一卡的 3 倍）应归为负载偏斜，不能直接说成“该卡更慢”。
 - `commUs=0` / 没有通信算子、没有对比数据时，不能宣称存在通信瓶颈；通信瓶颈需要通信耗时、跨卡同步或对齐证据。
+- `api_statistic.csv` 是整个 Profiling 的 Host API 汇总，没有逐次时间，不能按 `align_op` 的序号对应到某一次调用，也不能替代 ftrace 的线程分析。
+- 不同卡的 Host API 总耗时接近，不能单独否定按段 `hostGap`；轮转时不同时间段的差异可能互相抵消。
+- `aclrtSynchronizeStream` 或名称含 `Synchronize` 的接口可能包含等待设备的时间，不适合直接当作下发耗时。
 - 不根据模型名猜测耗时、带宽、MFU 或设备空闲率。
 - 区分“已观测事实”和“待验证假设”，假设必须写出需要哪项数据或哪个 `analyze.mjs` 动作来验证。
 
@@ -99,7 +105,8 @@ node scripts/analyze.mjs --input <data> --action snapshot --top 10 --scope file
 - 上下文预算：正常分析只读取本 `SKILL.md`，并直接运行 `analyze.mjs`；不要搜索工作区、历史会话、`.teamai`、`.codex`、旧报告或其它模块目录。
 - 轻量模型索引：`vendor/models/index.json`，只包含 11 个模型的 ID、slug、层数、链族和形态标志。
 - 单模型定义：`vendor/models/<slug>.json`；传 `--model` 时只加载命中的定义；模型未知时自动识别。
-- 多 rank ZIP：`--rank` 只读取并分析选中的单个 rank，不展开无关大文件。
+- 多 rank ZIP / 目录：`--rank` 只读取并分析选中的单个 rank，不展开无关大文件。
+- Host API：ZIP 或目录中与同一 `kernel_detail*.csv` 同目录的 `api_statistic.csv` 会自动读取；JSON 输入可在 rank 上提供 `api_text`。缺少该文件只影响 Host API 查询，不影响其他查询。
 - 原始 CSV 不进入模型上下文；所有输出均为聚合 JSON。
 
 ## 错误处理
@@ -107,6 +114,7 @@ node scripts/analyze.mjs --input <data> --action snapshot --top 10 --scope file
 - `analyze.mjs` 查询错误、无效 card/chunk 或没有数据时输出 `ok=false` 和明确 `error`，退出码非 0。
 - 缺少 `--input`：退出码 1，明确提示必须提供输入。
 - ZIP 无 `ASCEND_PROFILER_OUTPUT`、无 `kernel_detail*.csv` 或多个 rank 名不匹配：复用原页面错误口径，例如「该目录缺少 kernel_detail*.csv，无法解析」。
+- 目录无 `ASCEND_PROFILER_OUTPUT`：明确提示未找到该目录；找到输出目录但无 `kernel_detail*.csv` 时沿用同一错误口径。
 - JSON 非法、rank 缺少 CSV/rows、CSV 解析失败或结构组装失败：退出码 1，仅输出可定位的错误。
 
 详细输入格式见 `references/input-format.md`；排查清单见 `references/triage.md`；引擎复用与对拍口径见 `references/engine-and-parity.md`。

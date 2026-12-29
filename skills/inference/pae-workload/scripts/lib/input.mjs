@@ -67,6 +67,14 @@ export function rowsToCsv(rows, columns) {
   return `${lines.join('\n')}\n`;
 }
 
+function apiTextFromRecord(record) {
+  if (!isPlainObject(record)) return null;
+  for (const key of ['api_text', 'apiText', 'api_csv', 'apiCsv']) {
+    if (typeof record[key] === 'string') return record[key];
+  }
+  return null;
+}
+
 function rankCsv(raw, index) {
   if (typeof raw.csv === 'string') return raw.csv;
   if (typeof raw.text === 'string') return raw.text;
@@ -123,12 +131,15 @@ function normalizeRanks(rawRanks, options, scanner, defaultName) {
         error: String(raw.error),
       };
     }
-    return {
+    const normalized = {
       key,
       dir,
       ...coordinates,
       csv: rankCsv(raw, index),
     };
+    const apiText = apiTextFromRecord(raw);
+    if (apiText !== null) normalized.apiText = apiText;
+    return normalized;
   });
 }
 
@@ -176,18 +187,19 @@ function normalizeJsonPayload(data, options, scanner, fallbackName) {
     throw new Error('JSON 需要包含 ranks、csv/text/content 或 rows');
   }
   const rankName = options.rank || data.rankKey || data.dir || fallbackName || 'rank-1';
+  const rank = {
+    key: String(rankName),
+    dir: String(data.dir || rankName),
+    ...rankCoordinates(data, scanner),
+    csv,
+  };
+  const apiText = apiTextFromRecord(data);
+  if (apiText !== null) rank.apiText = apiText;
   return {
     title: options.title || data.title || data.name || fallbackName || '离线负载分析',
     name: options.name || data.name || fallbackName || '离线负载分析',
     form: 'whole',
-    ranks: [
-      {
-        key: String(rankName),
-        dir: String(data.dir || rankName),
-        ...rankCoordinates(data, scanner),
-        csv,
-      },
-    ],
+    ranks: [rank],
   };
 }
 
@@ -232,7 +244,7 @@ function rankFromZipGroup(group, scanner) {
   };
 }
 
-function zipRankMatches(candidate, selector, index) {
+function rankMatches(candidate, selector, index) {
   const value = String(selector);
   if (value === `#${index + 1}` || value === String(index + 1)) return true;
   if (value === candidate.key || value === candidate.dir) return true;
@@ -256,7 +268,7 @@ function loadZipInput(buffer, options, scanner, fallbackName) {
   let selected = candidates;
   let form = candidates.length > 1 ? 'run' : 'whole';
   if (options.rank) {
-    selected = candidates.filter((candidate, index) => zipRankMatches(candidate, options.rank, index));
+    selected = candidates.filter((candidate, index) => rankMatches(candidate, options.rank, index));
     if (!selected.length) {
       throw new Error(
         `未找到 rank "${options.rank}"，可选值: ${candidates.map((item) => item.key).join(', ')}`,
@@ -282,7 +294,15 @@ function loadZipInput(buffer, options, scanner, fallbackName) {
     };
     if (candidate.error) return { ...base, error: candidate.error };
     const bytes = zip.readEntry(candidate.group.fileEntries.get(candidate.kernel));
-    return { ...base, csv: new TextDecoder('utf-8').decode(bytes) };
+    const rank = { ...base, csv: new TextDecoder('utf-8').decode(bytes) };
+    const apiName = [...candidate.group.fileEntries.keys()]
+      .find((name) => name.toLowerCase() === 'api_statistic.csv');
+    if (apiName) {
+      rank.apiText = new TextDecoder('utf-8').decode(
+        zip.readEntry(candidate.group.fileEntries.get(apiName)),
+      );
+    }
+    return rank;
   });
   return {
     title: options.title || options.name || fallbackName || '离线负载分析',
@@ -290,6 +310,175 @@ function loadZipInput(buffer, options, scanner, fallbackName) {
     form,
     ranks,
   };
+}
+
+function readDirectoryEntries(directory) {
+  try {
+    return fs.readdirSync(directory, { withFileTypes: true });
+  } catch (error) {
+    throw new Error(`无法读取目录: ${path.basename(directory)}`, { cause: error });
+  }
+}
+
+function directoryProfilerGroups(rootDirectory) {
+  const groups = [];
+  const pending = [rootDirectory];
+  while (pending.length) {
+    const current = pending.pop();
+    const entries = readDirectoryEntries(current);
+    const outputEntry = entries.find((entry) =>
+      entry.isDirectory()
+      && !entry.isSymbolicLink()
+      && entry.name === 'ASCEND_PROFILER_OUTPUT');
+    if (outputEntry) {
+      const outputDirectory = path.join(current, outputEntry.name);
+      const files = readDirectoryEntries(outputDirectory)
+        .filter((entry) => entry.isFile() && !entry.isSymbolicLink())
+        .map((entry) => entry.name);
+      const relative = path.relative(rootDirectory, current).split(path.sep).join('/');
+      groups.push({
+        prefix: relative,
+        dirName: path.basename(current) || path.basename(rootDirectory) || 'profiler',
+        outputDirectory,
+        files,
+      });
+      continue;
+    }
+    const childDirectories = entries
+      .filter((entry) => entry.isDirectory() && !entry.isSymbolicLink())
+      .sort((left, right) => right.name.localeCompare(left.name));
+    for (const entry of childDirectories) {
+      pending.push(path.join(current, entry.name));
+    }
+  }
+  return groups.sort((left, right) => left.prefix.localeCompare(right.prefix));
+}
+
+function rankFromDirectoryGroup(group, scanner) {
+  const rankInfo = scanner.parseRankName(group.dirName) || {};
+  return {
+    key: group.prefix || group.dirName,
+    dir: group.dirName,
+    dp: rankInfo.dp || 0,
+    pp: rankInfo.pp || 0,
+    tp: rankInfo.tp || 0,
+    dcp: rankInfo.dcp || 0,
+    ep: rankInfo.ep || 0,
+    rn: rankInfo.rn || 0,
+    kernel: scanner.pickKernelName(group.files),
+    group,
+  };
+}
+
+function readDirectoryText(filePath) {
+  let buffer;
+  try {
+    buffer = fs.readFileSync(filePath);
+  } catch (error) {
+    throw new Error(`无法读取输入文件: ${path.basename(filePath)}`, { cause: error });
+  }
+  let text = buffer.toString('utf8');
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  return { text, bytes: buffer.length };
+}
+
+function selectDirectoryCandidates(groups, options, scanner) {
+  const candidates = groups.map((group) => {
+    const rank = rankFromDirectoryGroup(group, scanner);
+    return {
+      ...rank,
+      error: rank.kernel ? null : scanner.ERR_MSG.noKernelCsv,
+    };
+  });
+  let selected = candidates;
+  let form = candidates.length > 1 ? 'run' : 'whole';
+  if (options.rank) {
+    selected = candidates.filter((candidate, index) => rankMatches(candidate, options.rank, index));
+    if (!selected.length) {
+      throw new Error(
+        `未找到 rank "${options.rank}"，可选值: ${candidates.map((item) => item.key).join(', ')}`,
+      );
+    }
+    form = 'whole';
+  }
+  if (form === 'whole' && selected[0].error) {
+    throw new Error(`${selected[0].dir}: ${selected[0].error}`);
+  }
+  return { selected, form };
+}
+
+function readDirectoryRank(candidate, seen) {
+  const key = uniqueKey(candidate.key, seen);
+  const base = {
+    key,
+    dir: candidate.dir,
+    dp: candidate.dp,
+    pp: candidate.pp,
+    tp: candidate.tp,
+    dcp: candidate.dcp,
+    ep: candidate.ep,
+    rn: candidate.rn,
+  };
+  if (candidate.error) return { rank: { ...base, error: candidate.error }, bytes: 0 };
+  const kernel = readDirectoryText(path.join(candidate.group.outputDirectory, candidate.kernel));
+  let bytes = kernel.bytes;
+  const rank = { ...base, csv: kernel.text };
+  const apiName = candidate.group.files
+    .find((name) => name.toLowerCase() === 'api_statistic.csv');
+  if (apiName) {
+    const api = readDirectoryText(path.join(candidate.group.outputDirectory, apiName));
+    bytes += api.bytes;
+    rank.apiText = api.text;
+  }
+  return { rank, bytes };
+}
+
+function loadDirectoryInput(rootDirectory, options, scanner, fallbackName) {
+  const groups = directoryProfilerGroups(rootDirectory);
+  if (!groups.length) {
+    throw new Error(`目录中未找到 ASCEND_PROFILER_OUTPUT: ${fallbackName}`);
+  }
+  const { selected, form } = selectDirectoryCandidates(groups, options, scanner);
+  const seen = new Set();
+  let bytes = 0;
+  const ranks = selected.map((candidate) => {
+    const read = readDirectoryRank(candidate, seen);
+    bytes += read.bytes;
+    return read.rank;
+  });
+  return {
+    payload: {
+      title: options.title || options.name || fallbackName || '离线负载分析',
+      name: options.name || fallbackName || '离线负载分析',
+      form,
+      ranks,
+    },
+    bytes,
+  };
+}
+
+function listDirectoryRanks(rootDirectory, scanner) {
+  const groups = directoryProfilerGroups(rootDirectory);
+  if (!groups.length) {
+    const fallbackName = path.basename(rootDirectory) || 'profiling';
+    throw new Error(`目录中未找到 ASCEND_PROFILER_OUTPUT: ${fallbackName}`);
+  }
+  return groups.map((group, index) => {
+    const rank = rankFromDirectoryGroup(group, scanner);
+    return {
+      index: index + 1,
+      key: rank.key,
+      dir: rank.dir,
+      dp: rank.dp,
+      pp: rank.pp,
+      tp: rank.tp,
+      dcp: rank.dcp,
+      ep: rank.ep,
+      rn: rank.rn,
+      kernel: rank.kernel,
+      error: rank.kernel ? null : scanner.ERR_MSG.noKernelCsv,
+    };
+  });
 }
 
 function readUtf8(filePath) {
@@ -332,6 +521,24 @@ function detectKind(filePath, buffer) {
 }
 
 export function readInputFile(filePath, options, scanner) {
+  let stat;
+  try {
+    stat = fs.statSync(filePath);
+  } catch (error) {
+    throw new Error(`无法读取输入文件: ${path.basename(filePath)}`, { cause: error });
+  }
+  if (stat.isDirectory()) {
+    const fallbackName = path.basename(path.resolve(filePath)) || 'profiling';
+    const normalized = loadDirectoryInput(filePath, options, scanner, fallbackName);
+    return {
+      ...normalized.payload,
+      source: {
+        kind: 'directory',
+        file: path.basename(filePath) || fallbackName,
+        bytes: normalized.bytes,
+      },
+    };
+  }
   const buffer = loadBuffer(filePath);
   const kind = detectKind(filePath, buffer);
   const fallbackName = path.basename(filePath, path.extname(filePath));
@@ -379,6 +586,13 @@ export function readInputFile(filePath, options, scanner) {
 }
 
 export function listInputRanks(filePath, options, scanner) {
+  let stat;
+  try {
+    stat = fs.statSync(filePath);
+  } catch (error) {
+    throw new Error(`无法读取输入文件: ${path.basename(filePath)}`, { cause: error });
+  }
+  if (stat.isDirectory()) return listDirectoryRanks(filePath, scanner);
   const buffer = loadBuffer(filePath);
   const kind = detectKind(filePath, buffer);
   if (kind === 'zip') {

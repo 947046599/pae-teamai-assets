@@ -56,14 +56,20 @@ function installBrowserStubs(context) {
 function loadQueryModules(skillRoot, context) {
   const uiFile = path.join(skillRoot, 'vendor', 'workload-ui.js');
   const queryFile = path.join(skillRoot, 'vendor', 'profiling-query.js');
+  const hostApiFile = path.join(skillRoot, 'vendor', 'host-api.js');
   vm.runInContext(readRequired(uiFile, '负载分析页面逻辑'), context, {
     filename: 'workload-ui.js',
   });
   vm.runInContext(readRequired(queryFile, '负载分析查询逻辑'), context, {
     filename: 'profiling-query.js',
   });
+  vm.runInContext(readRequired(hostApiFile, 'Host API 查询逻辑'), context, {
+    filename: 'host-api.js',
+  });
   if (!context.PA || !context.PA.ui || !context.PA.ui.buildProfileFor
-      || !context.PA.profiling || !context.PA.profiling.withState) {
+      || !context.PA.profiling || !context.PA.profiling.withState
+      || !context.PA.hostApi || !context.PA.hostApi.withState
+      || !context.PA.hostApi.parseText) {
     throw new Error('内置负载分析查询模块加载不完整');
   }
 }
@@ -200,9 +206,16 @@ export function buildAnalysisState(PA, input, models, semantics) {
   const repStage = (rec.stages || []).find((stage) => stage.repKey);
   const repRank = rec.ranks.find((rank) => !rank.err);
   const rankKey = repStage ? repStage.repKey : (repRank ? repRank.key : null);
+  const apis = new Map();
+  for (const rank of input.ranks) {
+    if (typeof rank.apiText !== 'string' || !rank.apiText.trim()) continue;
+    const parsed = PA.hostApi.parseText(rank.apiText);
+    apis.set(rank.key, parsed.error ? { error: parsed.error } : parsed);
+  }
   const state = {
     rec,
     segs,
+    apis,
     sem: semantics,
     sel: rankKey ? { rk: rankKey, kind: 'file' } : { kind: 'file' },
     label: '整份文件',

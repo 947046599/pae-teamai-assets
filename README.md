@@ -23,7 +23,7 @@
 ## 能力清单
 
 - `pae-calculator`：KV Cache / 显存计算。`scripts/analyze.mjs` 直接返回模型、显存预算链、KV 池与并发 JSON，内置 85 个模型模板与 186 个权重变体；不生成 HTML。
-- `pae-workload`：解析昇腾 Profiling（CSV / JSON / ZIP），`scripts/analyze.mjs` 返回模型、层数、模块耗时、热算子、通信、chunk 与多卡差异聚合结果，并内置快慢卡、通信瓶颈、chunk 差异的排查顺序和证据规则；不生成 HTML。
+- `pae-workload`：解析昇腾 Profiling（目录 / CSV / JSON / ZIP），`scripts/analyze.mjs` 返回模型、层数、模块耗时、热算子、通信、chunk、多卡差异以及 Host API 汇总/搜索/跨卡对比结果，并内置快慢卡、通信瓶颈、chunk 差异的排查顺序和证据规则；不生成 HTML。
 - `pae-host`：解析 ftrace、perf script、Chrome tracing JSON、xlsx / csv 等 Host CPU trace；`scripts/analyze.mjs` 直接返回摘要、Top 线程、线程/PID 明细与 CPU 分核聚合 JSON；不生成 HTML。
 - `pae-html-workbench`：单文件离线工作台，也是全部可视化能力和可视化导航的统一入口。页面内新建数据组，挂载 Profiling 目录、服务化日志、请求分布图、实测结果和 Host CPU 文件，再从工作台打开 AI 负载分析、显存计算、调度仿真、模型结构或 Host 分析；数据只保存在当前页内存，刷新后需要重新选择。调度仿真与模型结构页面已内嵌在工作台中，不再提供独立 HTML 生成技能。
 

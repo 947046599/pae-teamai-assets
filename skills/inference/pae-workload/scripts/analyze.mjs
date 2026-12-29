@@ -23,12 +23,15 @@ const ACTION_METHODS = {
   'compare-card-chunks': 'compare_card_chunks',
   instances: 'get_op_instances',
   align: 'align_op',
+  'get-host-apis': 'get_host_apis',
+  'search-host-apis': 'search_host_apis',
+  'compare-host-apis': 'compare_host_apis',
 };
 
 const HELP = `pae-workload 直接分析
 
 用法:
-  node scripts/analyze.mjs --input <data.json|data.zip|data.csv> --action snapshot
+  node scripts/analyze.mjs --input <data.json|data.zip|data.csv|dir> --action snapshot
   node scripts/analyze.mjs --input <data> --action <查询> [选项]
 
 动作:
@@ -45,11 +48,14 @@ const HELP = `pae-workload 直接分析
   compare-card-chunks  按 chunk 跨卡比较快慢
   instances            查询某算子的实例
   align                对齐某算子在多张卡上的实例
+  get-host-apis        查看某张卡 Host API 的 Top N 汇总
+  search-host-apis     按 API 名子串搜索某张卡的 Host 接口
+  compare-host-apis    对比多张卡的 Host API
 
 选项:
-  --input <path>        kernel_details CSV、JSON 或 Profiling ZIP（必需）
+  --input <path>        kernel_details CSV、JSON、Profiling ZIP 或目录（必需）
   --action <name>       查询动作，默认 snapshot
-  --rank <selector>     ZIP/多 rank 输入只分析一个 rank
+  --rank <selector>     多 rank ZIP/目录只分析一个 rank
   --model <id|slug>     指定模型定义；未指定时自动识别
   --card <name|key>     指定卡
   --chunk <n>           modules 查询指定 chunk
@@ -59,6 +65,7 @@ const HELP = `pae-workload 直接分析
   --scope <current|file> hot/search 的统计范围
   --phase <prefill|decode> compare-card-chunks 的相位过滤
   --cards <a,b,c>       compare-cards / compare-card-chunks 的卡列表
+  --level <name>        Host API 层级过滤：acl / node / communication
   --args <json>         直接传原查询 API 参数
   --list-actions        输出动作列表 JSON
 `;
@@ -75,7 +82,7 @@ function parseArgs(argv) {
   const options = { action: 'snapshot' };
   const valueKeys = new Set([
     'input', 'action', 'rank', 'model', 'title', 'name', 'card', 'chunk',
-    'a', 'b', 'top', 'q', 'scope', 'phase', 'cards', 'args',
+    'a', 'b', 'top', 'q', 'scope', 'phase', 'cards', 'level', 'args',
   ]);
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
@@ -127,6 +134,7 @@ function buildQueryArgs(options) {
   if (options.q !== undefined) args.q = options.q;
   if (options.scope !== undefined) args.scope = options.scope;
   if (options.phase !== undefined) args.phase = options.phase;
+  if (options.level !== undefined) args.level = options.level;
   if (options.cards !== undefined) {
     args.cards = options.cards.split(',').map((item) => item.trim()).filter(Boolean);
   }
@@ -190,7 +198,10 @@ function run(options) {
   const PA = loadValidationEngine(SKILL_ROOT, models.definitions, semantics, { withQuery: true });
   const input = readInputFile(options.input, options, PA.scanner);
   const { rec, state } = buildAnalysisState(PA, input, models.definitions, semantics);
-  const api = PA.profiling.withState(state);
+  const api = {
+    ...PA.profiling.withState(state),
+    ...PA.hostApi.withState(state),
+  };
   const action = options.action || 'snapshot';
   const args = buildQueryArgs(options);
   const result = executeAction(api, action, args);
@@ -225,7 +236,7 @@ try {
   } else if (options.listActions) {
     process.stdout.write(`${JSON.stringify(['snapshot', ...Object.keys(ACTION_METHODS)], null, 2)}\n`);
   } else {
-    if (!options.input) throw new Error('必须提供 --input <data.json|data.zip|data.csv>');
+    if (!options.input) throw new Error('必须提供 --input <data.json|data.zip|data.csv|dir>');
     run(options);
   }
 } catch (error) {

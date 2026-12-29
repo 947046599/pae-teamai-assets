@@ -3918,6 +3918,7 @@ function () {
 </script>
 <script>
 window.addEventListener('message', function (event) {
+  if (event.source !== window.parent) return;
   var data = event.data || {};
   if (!data || data.type !== 'wb-host-file' || !data.file) return;
   try {

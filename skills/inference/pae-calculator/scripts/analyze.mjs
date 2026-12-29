@@ -2,12 +2,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evaluateOptions } from './lib/kv-evaluator.mjs';
+import { evaluateOptions, SITE_OVERRIDE_GROUPS } from './lib/kv-evaluator.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_ROOT = path.resolve(SCRIPT_DIR, '..');
 const INDEX_PATH = path.join(SKILL_ROOT, 'catalog', 'index.json');
 const DEFAULT_TEMPLATE = 'deepseek-v4-flash-0731';
+
+const OVERRIDE_HELP = [
+  ['硬件', SITE_OVERRIDE_GROUPS.hardware],
+  ['并行', SITE_OVERRIDE_GROUPS.topology],
+  ['显存/KV', SITE_OVERRIDE_GROUPS.memoryKv],
+  ['负载', SITE_OVERRIDE_GROUPS.workload],
+  ['投机', SITE_OVERRIDE_GROUPS.speculative],
+].map(([label, keys]) => `    ${label}: ${keys.join(', ')}`).join('\n');
 
 const HELP = `PAE KV 直接计算
 
@@ -21,14 +29,21 @@ const HELP = `PAE KV 直接计算
 说明:
   不指定模型时使用网站默认模型 DeepSeek-V4-Flash-0731。
   直接返回结构化 JSON，不生成 HTML，不读取或写回页面状态。
-  --overrides 常用键: device_type, num_npus, tp, dp, ep, pp, input_len,
-  output_len, max_model_len, max_num_batched_tokens, gpu_memory_utilization,
-  block_size, spec_type, num_speculative_tokens, kv_cache_dtype,
-  enable_dsa_cp, kv_cache_memory_gb。
+  --overrides 支持的键（完整语义和输出字段见 references/capabilities.md）:
+${OVERRIDE_HELP}
   只给 tp 时会按默认卡数 num_npus 推导 dp（如 8 卡、tp=4 -> dp=2）；
   同时给 tp 与 dp 时按给定值校验；模型默认设备为 950DT，A2 传 device_type:"A2"。
+  pp_layer_partition 可传整数数组或逗号分隔字符串；分段数须等于 PP，
+  各段层数总和须等于模型主干层数，结果看 result.pool.pp_stages。
+  npu_hbm_gb 覆盖单卡 HBM GiB；hbm_is_visible 控制是否按整卡可见 HBM 口径。
+  chat_mode / thinking_mode 影响 chat template token 折算，实际长度看
+  assumptions.input_len_effective。
   输入长度会按站点口径校准，实际采用值见 assumptions.input_len_effective。
   回答“最大并发”时引用 result.concurrency.effective（每卡可用 KV 看 gib.available_kv）。
+
+示例:
+  node scripts/analyze.mjs --model Qwen3.5-27B --overrides '{"num_npus":4,"tp":2,"pp":2,"pp_layer_partition":[32,32]}'
+  node scripts/analyze.mjs --model DeepSeek-V4-Flash --overrides '{"device_type":"A2","npu_hbm_gb":64,"input_len":8192}'
 `;
 
 function parseArgs(argv) {

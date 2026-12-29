@@ -935,6 +935,10 @@ __WB_SCHEDULER_PARSER_JS__
     frame.removeAttribute('srcdoc');
   }
 
+  function postToFrame(frame, message) {
+    try { frame.contentWindow.postMessage(message, '*'); } catch (error) {}
+  }
+
   async function openWorkload(group) {
     if (!group) return showToast('请先新建数据组', 'bad');
     if (!group.members.profiling) return showToast('请先在当前数据组添加 Profiling 目录', 'bad');
@@ -973,9 +977,7 @@ __WB_SCHEDULER_PARSER_JS__
             if (group.parallel[k] != null) data[k] = group.parallel[k];
           });
         }
-        try {
-          frame.contentWindow.postMessage({ type: 'wb-kv-prefill', data: data }, '*');
-        } catch (error) { /* 预填失败不阻塞使用 */ }
+        postToFrame(frame, { type: 'wb-kv-prefill', data: data });
       }
     });
   }
@@ -989,7 +991,7 @@ __WB_SCHEDULER_PARSER_JS__
     openViewer('调度仿真', html, {
       groupName: group.name,
       onLoad: function (frame) {
-        try { frame.contentWindow.postMessage({ type: 'wb-scheduler-bundle', bundle: bundle }, '*'); } catch (error) {}
+        postToFrame(frame, { type: 'wb-scheduler-bundle', bundle: bundle });
       }
     });
   }
@@ -1006,7 +1008,7 @@ __WB_SCHEDULER_PARSER_JS__
     openViewer('Host 分析 · ' + file.name, html, {
       groupName: group.name,
       onLoad: function (frame) {
-        try { frame.contentWindow.postMessage({ type: 'wb-host-file', file: file }, '*'); } catch (error) {}
+        postToFrame(frame, { type: 'wb-host-file', file: file });
       }
     });
   }
@@ -1029,6 +1031,12 @@ __WB_SCHEDULER_PARSER_JS__
   }
 
   window.addEventListener('message', function (event) {
+    var frames = document.querySelectorAll('iframe');
+    var fromOwnFrame = false;
+    for (var i = 0; i < frames.length; i += 1) {
+      if (frames[i].contentWindow === event.source) { fromOwnFrame = true; break; }
+    }
+    if (!fromOwnFrame) return;
     var data = event.data || {};
     if (data.type === 'wb-workload-ready' && data.token && pendingSummary[data.token]) {
       var fn = pendingSummary[data.token];

@@ -12,34 +12,51 @@ const CATALOG_WEIGHTS_ROOT = path.join(SKILL_ROOT, 'catalog', 'weights');
 const DEFAULT_INTERACTIVE_TEMPLATE = 'deepseek-v4-flash-0731';
 const SITE_TITLE = 'PAE KV Cache 容量计算';
 
-const SITE_OVERRIDE_KEYS = new Set([
-  'device_type',
-  'npu_hbm_gb',
-  'hbm_is_visible',
-  'tp',
-  'pp',
-  'pp_layer_partition',
-  'pipeline_parallel_size',
-  'ep',
-  'dp',
-  'num_npus',
-  'max_model_len',
-  'max_num_batched_tokens',
-  'gpu_memory_utilization',
-  'block_size',
-  'spec_type',
-  'num_speculative_tokens',
-  'kv_cache_dtype',
-  'indexer_kv_dtype',
-  'enable_dsa_cp',
-  'input_len',
-  'output_len',
-  'chat_mode',
-  'thinking_mode',
-  'kv_cache_memory_gb',
-  'aclgraph_count',
-  'cann_gb',
+export const SITE_OVERRIDE_GROUPS = Object.freeze({
+  hardware: Object.freeze([
+    'device_type',
+    'npu_hbm_gb',
+    'hbm_is_visible',
+    'aclgraph_count',
+    'cann_gb',
+  ]),
+  topology: Object.freeze([
+    'num_npus',
+    'tp',
+    'dp',
+    'ep',
+    'pp',
+    'pipeline_parallel_size',
+    'pp_layer_partition',
+  ]),
+  memoryKv: Object.freeze([
+    'gpu_memory_utilization',
+    'kv_cache_memory_gb',
+    'kv_cache_dtype',
+    'indexer_kv_dtype',
+    'block_size',
+    'enable_dsa_cp',
+  ]),
+  workload: Object.freeze([
+    'input_len',
+    'output_len',
+    'max_model_len',
+    'max_num_batched_tokens',
+    'chat_mode',
+    'thinking_mode',
+  ]),
+  speculative: Object.freeze([
+    'spec_type',
+    'num_speculative_tokens',
+  ]),
+});
+
+const SITE_OVERRIDE_KEYS = new Set(Object.values(SITE_OVERRIDE_GROUPS).flat());
+const STRING_OVERRIDE_KEYS = new Set([
+  'device_type', 'kv_cache_dtype', 'indexer_kv_dtype',
+  'chat_mode', 'thinking_mode', 'spec_type',
 ]);
+const BOOLEAN_OVERRIDE_KEYS = new Set(['hbm_is_visible', 'enable_dsa_cp']);
 
 const DEFAULT_CONTROLS = [
   'device_type',
@@ -133,9 +150,63 @@ function readGzipJsonFile(filePath, label) {
 function parseInlineJson(value, label) {
   if (value === undefined) return undefined;
   try {
-    return JSON.parse(value);
+    const parsed = JSON.parse(value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('必须是 JSON 对象');
+    }
+    return parsed;
   } catch (error) {
-    throw new Error(`${label}不是合法 JSON`, { cause: error });
+    throw new Error(`${label}不是合法 JSON 对象: ${error.message}`, { cause: error });
+  }
+}
+
+function validateSize(value, label) {
+  if (value === null || value === '') return;
+  if (!Array.isArray(value) && typeof value !== 'string') {
+    throw new Error(`overrides.${label} 必须是整数数组或逗号分隔字符串`);
+  }
+  const parts = Array.isArray(value) ? value : value.split(',');
+  if (!parts.length || parts.some((item) => !/^[1-9]\d*$/.test(String(item).trim()))) {
+    throw new Error(`overrides.${label} 必须全部是正整数`);
+  }
+}
+
+function validateOverrides(overrides) {
+  if (overrides === undefined || overrides === null) return;
+  if (typeof overrides !== 'object' || Array.isArray(overrides)) {
+    throw new Error('overrides 必须是 JSON 对象');
+  }
+  for (const [key, value] of Object.entries(overrides)) {
+    if (!SITE_OVERRIDE_KEYS.has(key)) throw new Error(`未知 overrides 键: ${key}`);
+    if (key === 'pp_layer_partition') {
+      validateSize(value, key);
+      continue;
+    }
+    if (STRING_OVERRIDE_KEYS.has(key)) {
+      if (typeof value !== 'string' || !value.trim()) {
+        throw new Error(`overrides.${key} 必须是非空字符串`);
+      }
+      if (key === 'thinking_mode' && !['on', 'off'].includes(value)) {
+        throw new Error('overrides.thinking_mode 只能是 on 或 off');
+      }
+      if (key === 'spec_type' && !['none', 'mtp', 'dspark'].includes(value)) {
+        throw new Error('overrides.spec_type 只能是 none、mtp 或 dspark');
+      }
+      continue;
+    }
+    if (BOOLEAN_OVERRIDE_KEYS.has(key)) {
+      const text = typeof value === 'string' ? value.trim().toLowerCase() : value;
+      if (!(typeof text === 'boolean' || text === 0 || text === 1
+          || ['0', '1', 'true', 'false', 'on', 'off', 'yes', 'no'].includes(text))) {
+        throw new Error(`overrides.${key} 必须是布尔值或 0/1`);
+      }
+      continue;
+    }
+    if (value === null || value === '') continue;
+    const number = typeof value === 'number'
+      ? value
+      : (typeof value === 'string' && value.trim() ? Number(value) : NaN);
+    if (!Number.isFinite(number)) throw new Error(`overrides.${key} 必须是数值`);
   }
 }
 
@@ -471,6 +542,7 @@ function resolveSpec(options) {
   if (inlineOverrides !== undefined) {
     spec.overrides = { ...(spec.overrides || {}), ...inlineOverrides };
   }
+  validateOverrides(spec.overrides);
   if (options.title) spec.title = options.title;
   if (options.subtitle) spec.subtitle = options.subtitle;
   if (options.controls) spec.controls = options.controls;
@@ -478,9 +550,7 @@ function resolveSpec(options) {
   if (!spec.preset && !spec.config) {
     throw new Error('spec 必须提供 template、preset 或 config');
   }
-  const unsupportedSiteOverrides = Object.keys(spec.overrides || {})
-    .some((key) => !SITE_OVERRIDE_KEYS.has(key));
-  const aligned = Boolean(spec.template && !spec.preset && !unsupportedSiteOverrides);
+  const aligned = Boolean(spec.template && !spec.preset);
   const catalog = aligned ? loadCatalogMetadata() : null;
   const offlineVariants = aligned ? readOfflineVariants() : null;
   if (interactive) spec.interactive = true;

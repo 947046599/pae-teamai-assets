@@ -66,6 +66,9 @@ const HELP = `pae-workload 直接分析
   --phase <prefill|decode> compare-card-chunks 的相位过滤
   --cards <a,b,c>       compare-cards / compare-card-chunks 的卡列表
   --level <name>        Host API 层级过滤：acl / node / communication
+  --index <n>           align 选择各卡按执行顺序的第 n 次调用（从 1 开始）
+  --t0 <us>             instances 起始时间下界（含）
+  --t1 <us>             instances 结束时间上界（含）
   --args <json>         直接传原查询 API 参数
   --list-actions        输出动作列表 JSON
 `;
@@ -82,7 +85,8 @@ function parseArgs(argv) {
   const options = { action: 'snapshot' };
   const valueKeys = new Set([
     'input', 'action', 'rank', 'model', 'title', 'name', 'card', 'chunk',
-    'a', 'b', 'top', 'q', 'scope', 'phase', 'cards', 'level', 'args',
+    'a', 'b', 'top', 'q', 'scope', 'phase', 'cards', 'level', 'index',
+    't0', 't1', 'args',
   ]);
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
@@ -124,6 +128,21 @@ function scalar(value) {
   return /^-?\d+(?:\.\d+)?$/.test(text) ? Number(text) : text;
 }
 
+function numberArg(value, flag) {
+  const text = String(value).trim();
+  const number = Number(text);
+  if (!text || !Number.isFinite(number)) throw new Error(`${flag} 必须是数值`);
+  return number;
+}
+
+function positiveIntArg(value, flag) {
+  const text = String(value).trim();
+  if (!/^[1-9]\d*$/.test(text) || !Number.isSafeInteger(Number(text))) {
+    throw new Error(`${flag} 必须是正整数`);
+  }
+  return Number(text);
+}
+
 function buildQueryArgs(options) {
   const args = parseJsonObject(options.args, '--args');
   if (options.card !== undefined) args.card = options.card;
@@ -135,8 +154,17 @@ function buildQueryArgs(options) {
   if (options.scope !== undefined) args.scope = options.scope;
   if (options.phase !== undefined) args.phase = options.phase;
   if (options.level !== undefined) args.level = options.level;
+  if (options.index !== undefined) args.index = options.index;
+  if (options.t0 !== undefined) args.t0 = options.t0;
+  if (options.t1 !== undefined) args.t1 = options.t1;
   if (options.cards !== undefined) {
     args.cards = options.cards.split(',').map((item) => item.trim()).filter(Boolean);
+  }
+  if (args.index != null && args.index !== '') args.index = positiveIntArg(args.index, '--index');
+  if (args.t0 != null && args.t0 !== '') args.t0 = numberArg(args.t0, '--t0');
+  if (args.t1 != null && args.t1 !== '') args.t1 = numberArg(args.t1, '--t1');
+  if (args.t0 != null && args.t1 != null && args.t0 > args.t1) {
+    throw new Error('--t0 不能大于 --t1');
   }
   return args;
 }
@@ -191,12 +219,12 @@ function firstQueryError(action, result) {
   return null;
 }
 
-function run(options) {
+async function run(options) {
   const modelIndex = readJson(MODEL_INDEX_PATH, '模型索引');
   const semantics = readJson(SEMANTICS_PATH, '模型语义');
   const models = selectModels(modelIndex, options.model);
   const PA = loadValidationEngine(SKILL_ROOT, models.definitions, semantics, { withQuery: true });
-  const input = readInputFile(options.input, options, PA.scanner);
+  const input = await readInputFile(options.input, options, PA.scanner);
   const { rec, state } = buildAnalysisState(PA, input, models.definitions, semantics);
   const api = {
     ...PA.profiling.withState(state),
@@ -237,7 +265,7 @@ try {
     process.stdout.write(`${JSON.stringify(['snapshot', ...Object.keys(ACTION_METHODS)], null, 2)}\n`);
   } else {
     if (!options.input) throw new Error('必须提供 --input <data.json|data.zip|data.csv|dir>');
-    run(options);
+    await run(options);
   }
 } catch (error) {
   const message = error && error.message ? error.message : String(error);

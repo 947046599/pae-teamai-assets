@@ -1,6 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { inspectZip } from './zip.mjs';
+import { inspectZip, inspectZipFile } from './zip.mjs';
+
+const MAX_TOTAL_ZIP_BYTES = (() => {
+  const megabytes = Number(process.env.PAE_MAX_ZIP_UNCOMPRESSED_MB);
+  return Number.isFinite(megabytes) && megabytes > 0
+    ? Math.floor(megabytes * 1024 * 1024)
+    : 1024 * 1024 * 1024;
+})();
 
 function isPlainObject(value) {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -244,6 +251,11 @@ function rankFromZipGroup(group, scanner) {
   };
 }
 
+function apiStatisticName(group) {
+  return [...group.fileEntries.keys()]
+    .find((name) => name.toLowerCase() === 'api_statistic.csv');
+}
+
 function rankMatches(candidate, selector, index) {
   const value = String(selector);
   if (value === `#${index + 1}` || value === String(index + 1)) return true;
@@ -251,8 +263,8 @@ function rankMatches(candidate, selector, index) {
   return value === String(candidate.rn) && candidate.rn > 0;
 }
 
-function loadZipInput(buffer, options, scanner, fallbackName) {
-  const zip = inspectZip(buffer);
+async function loadZipInput(filePath, options, scanner, fallbackName) {
+  const zip = inspectZipFile(filePath);
   const groups = zipGroups(zip);
   if (!groups.length) {
     throw new Error('ZIP 中缺少 ASCEND_PROFILER_OUTPUT，无法识别 Profiling 数据');
@@ -279,8 +291,22 @@ function loadZipInput(buffer, options, scanner, fallbackName) {
   if (form === 'whole' && selected[0].error) {
     throw new Error(`${selected[0].dir}: ${selected[0].error}`);
   }
+  let plannedBytes = 0;
+  for (const candidate of selected) {
+    if (candidate.error) continue;
+    const entries = candidate.group.fileEntries;
+    plannedBytes += entries.get(candidate.kernel).uncompressedSize;
+    const apiName = apiStatisticName(candidate.group);
+    if (apiName) plannedBytes += entries.get(apiName).uncompressedSize;
+  }
+  if (plannedBytes > MAX_TOTAL_ZIP_BYTES) {
+    throw new Error(
+      `ZIP 选中条目解压总量超过上限 ${Math.floor(MAX_TOTAL_ZIP_BYTES / 1024 / 1024)} MB`,
+    );
+  }
   const seen = new Set();
-  const ranks = selected.map((candidate) => {
+  const ranks = [];
+  for (const candidate of selected) {
     const key = uniqueKey(candidate.key, seen);
     const base = {
       key,
@@ -292,18 +318,18 @@ function loadZipInput(buffer, options, scanner, fallbackName) {
       ep: candidate.ep,
       rn: candidate.rn,
     };
-    if (candidate.error) return { ...base, error: candidate.error };
-    const bytes = zip.readEntry(candidate.group.fileEntries.get(candidate.kernel));
-    const rank = { ...base, csv: new TextDecoder('utf-8').decode(bytes) };
-    const apiName = [...candidate.group.fileEntries.keys()]
-      .find((name) => name.toLowerCase() === 'api_statistic.csv');
-    if (apiName) {
-      rank.apiText = new TextDecoder('utf-8').decode(
-        zip.readEntry(candidate.group.fileEntries.get(apiName)),
-      );
+    if (candidate.error) {
+      ranks.push({ ...base, error: candidate.error });
+      continue;
     }
-    return rank;
-  });
+    const csv = await zip.readText(candidate.group.fileEntries.get(candidate.kernel));
+    const rank = { ...base, csv };
+    const apiName = apiStatisticName(candidate.group);
+    if (apiName) {
+      rank.apiText = await zip.readText(candidate.group.fileEntries.get(apiName));
+    }
+    ranks.push(rank);
+  }
   return {
     title: options.title || options.name || fallbackName || '离线负载分析',
     name: options.name || fallbackName || '离线负载分析',
@@ -520,7 +546,18 @@ function detectKind(filePath, buffer) {
   return 'csv';
 }
 
-export function readInputFile(filePath, options, scanner) {
+function detectFileKind(filePath) {
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const head = Buffer.alloc(64);
+    const count = fs.readSync(fd, head, 0, head.length, 0);
+    return detectKind(filePath, head.subarray(0, count));
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+export async function readInputFile(filePath, options, scanner) {
   let stat;
   try {
     stat = fs.statSync(filePath);
@@ -539,13 +576,22 @@ export function readInputFile(filePath, options, scanner) {
       },
     };
   }
-  const buffer = loadBuffer(filePath);
-  const kind = detectKind(filePath, buffer);
   const fallbackName = path.basename(filePath, path.extname(filePath));
-  let normalized;
+  const kind = detectFileKind(filePath);
   if (kind === 'zip') {
-    normalized = loadZipInput(buffer, options, scanner, fallbackName);
-  } else if (kind === 'json') {
+    const normalized = await loadZipInput(filePath, options, scanner, fallbackName);
+    return {
+      ...normalized,
+      source: {
+        kind,
+        file: path.basename(filePath),
+        bytes: stat.size,
+      },
+    };
+  }
+  const buffer = loadBuffer(filePath);
+  let normalized;
+  if (kind === 'json') {
     let data;
     try {
       data = JSON.parse(buffer.toString('utf8').replace(/^\uFEFF/, ''));

@@ -1,6 +1,6 @@
 ---
 name: pae-host
-description: 当用户询问 Host CPU 调度 trace 的线程时长、被抢占、资源等待、中断、切换、迁移、CPU 分核，或分析 Linux ftrace、perf script、Chrome tracing JSON、xlsx/csv 时使用。数值必须由内置原分析器直接计算；禁止 AI 手写公式。
+description: 分析 Host CPU trace 的线程耗时、抢占、中断、迁移和 CPU 分核；涉及 ftrace、perf 或 tracing JSON 时使用。
 ---
 
 # PAE Host CPU 调度分析
@@ -52,7 +52,7 @@ node scripts/analyze.mjs --input <trace> --action cpus --sort irqUs --top 10
 node scripts/analyze.mjs --input <trace> --action threads --q kworker
 ```
 
-输出是 JSON：`{ ok, action, input: { file, bytes, format }, result }`。`result` 中的指标来自原分析器，回答只引用 JSON 里的数值、`warnings` 和 `summary`，不要自行估算、重算百分比或补造缺失字段。分析失败时只转述脚本返回的 `error`，不猜结果。
+输出是 JSON：`{ ok, action, input: { file, bytes, format }, result }`。`result` 中的指标来自原分析器，回答只引用 JSON 实际返回的字段（含 `warnings` 和当前 action 的结果对象），不要自行估算、重算百分比或补造缺失字段。分析失败时只转述脚本返回的 `error`，不猜结果。
 
 `summary.topThreads` 已经包含 Top N 线程的 `runningUs`、`preemptUs`、`resourceUs`、`irqUs`、`switches`、`migrations` 等核心指标；只有需要 PID 号、`byCpu`、`preemptBy` 或 `irqBy` 时才额外调用 `thread --name ...` / `--pid ...`。
 

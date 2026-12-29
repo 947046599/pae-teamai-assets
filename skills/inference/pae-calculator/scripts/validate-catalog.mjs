@@ -8,6 +8,7 @@ import { loadKvRuntime } from './kv-runtime.mjs';
 const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG_ROOT = path.join(SKILL_ROOT, 'catalog');
 const INDEX_FILE = path.join(CATALOG_ROOT, 'index.json');
+const VARIANTS_FILE = path.join(CATALOG_ROOT, 'variants.json.gz');
 const TEMPLATE_ROOT = path.join(CATALOG_ROOT, 'templates');
 const WEIGHTS_ROOT = path.join(CATALOG_ROOT, 'weights');
 const INDEX_KEYS = ['device', 'family', 'id', 'model', 'name', 'quant', 'status'];
@@ -54,6 +55,20 @@ function validateIndex(index) {
     }
     if (ids.has(entry.id)) throw new Error(`模板 ID 重复: ${entry.id}`);
     ids.add(entry.id);
+  }
+}
+
+function validateVariants() {
+  const payload = readGzipJson(VARIANTS_FILE, '权重变体目录');
+  if (payload.schemaVersion !== 1
+      || !payload.variants
+      || typeof payload.variants !== 'object'
+      || Array.isArray(payload.variants)) {
+    throw new Error('权重变体目录格式无效');
+  }
+  const count = Object.keys(payload.variants).length;
+  if (payload.count !== count) {
+    throw new Error(`权重变体 count=${payload.count} 与实际 ${count} 不一致`);
   }
 }
 
@@ -116,6 +131,10 @@ function main() {
   const index = readJson(INDEX_FILE, '模板索引');
   validateIndex(index);
   const { api } = loadKvRuntime();
+  if (index.engine && index.engine.version && api.version !== index.engine.version) {
+    throw new Error(`引擎版本不一致: index=${index.engine.version}, runtime=${api.version}`);
+  }
+  validateVariants();
   const results = index.templates.map((entry) => validateTemplate(entry, api));
   const failures = results.filter((item) => item.error);
   const needsConfig = results.filter((item) => item.entry.status === 'needs_config').length;

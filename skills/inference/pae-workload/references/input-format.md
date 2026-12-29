@@ -60,6 +60,8 @@ node scripts/analyze.mjs --input kernel_details.csv --action snapshot
 - 同一 `ASCEND_PROFILER_OUTPUT` 目录下若存在 `api_statistic.csv`，会随该 rank 一并读入；缺失只影响 Host API 查询
 - 一个 rank 为 `whole`；多个 rank 为 `run`
 - 只支持单卷 ZIP（stored / deflate），不支持加密、ZIP64 和越界路径
+- ZIP 按中央目录按需读取，选中条目流式解压并校验 CRC，不整包载入内存
+- 默认选中条目总解压上限 1024 MB，可通过环境变量 `PAE_MAX_ZIP_UNCOMPRESSED_MB` 调整
 
 ```text
 node scripts/analyze.mjs --input prof.zip --action overview

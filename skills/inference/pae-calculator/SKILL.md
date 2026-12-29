@@ -1,6 +1,6 @@
 ---
 name: pae-calculator
-description: 当用户询问 KV Cache、显存占用、每卡权重、KV 池、并发或调参结果时使用。数值必须由内置 PAE 引擎直接计算；禁止 AI 手写公式。
+description: 计算 KV Cache、显存、每卡权重、KV 池和并发；涉及显存或并行配置时使用。
 ---
 
 # PAE KV 与显存计算
@@ -26,14 +26,18 @@ node scripts/analyze.mjs
 node scripts/analyze.mjs --model DeepSeek-V4-Flash --overrides '{"tp":4,"input_len":8192,"output_len":512}'
 node scripts/analyze.mjs --model DeepSeek-V4-Flash-0731 --overrides '{"tp":4,"input_len":8192,"output_len":512,"device_type":"A2"}'
 node scripts/analyze.mjs --template deepseek-v4-flash-0731 --overrides '{"input_len":8192,"output_len":512}'
+node scripts/analyze.mjs --model Qwen3.5-27B --overrides '{"num_npus":4,"tp":2,"pp":2,"pp_layer_partition":[32,32]}'
 ```
 
 参数说明：
 
 - 未指定模型时使用默认模板 `DeepSeek-V4-Flash-0731`；`--model` 接收模型名称或模板 ID，也可用 `--template`、`--preset`、`--config`。
 - `--overrides` 是与离线页面一致的网站参数语义。常用键：`device_type`、`num_npus`、`tp`、`dp`、`ep`、`pp`、`input_len`、`output_len`、`max_model_len`、`max_num_batched_tokens`、`gpu_memory_utilization`、`block_size`、`spec_type`、`num_speculative_tokens`、`kv_cache_dtype`、`enable_dsa_cp`、`kv_cache_memory_gb`。
+- 高级键：`npu_hbm_gb`、`hbm_is_visible`、`aclgraph_count`、`cann_gb`、`pipeline_parallel_size`、`pp_layer_partition`、`indexer_kv_dtype`、`chat_mode`、`thinking_mode`。完整类型、默认值和口径按需读 `references/capabilities.md`，正常计算不要把整份参考文档读入上下文。
 - 只传 `tp` 且未传 `dp` 时，会按模板默认卡数 `num_npus` 推导 DP（例如默认 8 卡、`tp=4` 得到 `dp=2`）；同时传 `tp` 与 `dp` 时按给定值校验。
 - 默认设备是 `950DT`；A2 机器需要显式传 `"device_type":"A2"`，默认 HBM 为 64 GiB。
+- `pp_layer_partition` 接收整数数组或逗号分隔字符串，分段数必须等于 PP，各段层数总和必须等于模型主干层数。实际分层看 `result.pool.pp_stages[].layers` / `layer_range`，不要从 `assumptions` 找 PP。
+- `npu_hbm_gb` 覆盖单卡 HBM GiB；`hbm_is_visible` 控制是否按整卡可见 HBM 口径。`chat_mode` / `thinking_mode` 影响 chat template token 折算，最终采用长度以 `result.assumptions.input_len_effective` 为准。
 - `input_len` 是原始请求长度（见 `overrides.input_len`），引擎会按模板口径校准；`assumptions.input_len` 与 `assumptions.input_len_effective` 是校准后值。
 - 需要模型目录时运行 `node scripts/list-templates.mjs --model <关键词>`（或运行 `node scripts/analyze.mjs --list-templates`），只读取命中的条目。
 
@@ -42,16 +46,17 @@ node scripts/analyze.mjs --template deepseek-v4-flash-0731 --overrides '{"input_
 - `result.gib.available_kv`：每卡可用 KV 显存（GiB）
 - `result.gib.weight_per_rank`：每卡权重显存（GiB）
 - `result.pool.tokens`：KV 池 token 数；`result.pool.num_blocks` / `usable_blocks`
-- `result.concurrency.effective`：最大有效并发；`effective_per_rank` 为每卡口径；`memory` 为显存口径
+- `result.pool.pp_stages`：PP>1 时为每个 stage 的 `index`、`layers`、`layer_range`、`weight_per_npu_gb`、`available_kv_gb`、`num_blocks`、`max_concurrency_memory`、`max_concurrency_vllm`、`kv_cache_size`；PP=1 时通常为 `null`。`pp_binding_stage` / `pp_pool_binding_stage` 表示绑定 stage。
+- `result.concurrency.effective`：最大有效并发；`effective_per_rank` 为每卡口径；`memory` 为显存口径；存在时 `prefill` / `decode` 分别表示 P/D 并发，不能相加
 - `result.feasibility`：`feasible`、`physical_fit`、`startup_fit`、`reasons`
 - `result.warnings` 与 `assumptions`：告警与生效参数（含设备、`num_npus`、`tp`、`input_len_effective`、`max_model_len`、`gpu_memory_utilization`）
-- `result.combo`：`dp`/`tp`/`ep` 组合（`assumptions` 不重复列 `dp`/`ep`，看 `combo`）
+- `result.combo`：`dp`/`tp`/`ep` 和 `label`（`label` 含 PP 信息，例如 `DP1TP2PP2`；`assumptions` 不重复列 `dp`/`ep`/`pp`，看 `combo` 和 `pool.pp_stages`）
 
-回答只引用 JSON 中的这些字段，不要自行估算、重算百分比或补造缺失字段；计算失败或返回 `ok=false` 时原样转述 `error`，不猜结果。
+回答只引用 JSON 实际返回的字段，不要自行估算、重算百分比或补造缺失字段；计算失败或返回 `ok=false` 时原样转述 `error`，不猜结果。
 
 ## 上下文预算（强制）
 
-- 正常计算只读取本 `SKILL.md` 和 `analyze.mjs` 的 JSON 输出；不要读取 `vendor/`、`catalog/` 下的完整模板、权重、变体或原平台源码。
+- 正常计算只读取本 `SKILL.md` 和 `analyze.mjs` 的 JSON 输出；只有解释高级参数或输出口径时才按需读取 `references/capabilities.md`。不要读取 `vendor/`、`catalog/` 下的完整模板、权重、变体或原平台源码。
 - 不要搜索工作区、历史会话、`.teamai`、`.codex` 或旧 HTML；生成器/资产已经封装这些信息。
 - 不要批量读取模板或权重文件；只有排查资产损坏时才读取命中的单个模板。
 - 不要把完整模型列表、模板 JSON 或日志原文放进回答；需要列表时只返回命中的少量条目。

@@ -14643,6 +14643,7 @@ body::after { background: var(--pie-weight); bottom: -300px; left: -180px; opaci
     try { KVC.app.refreshPrefill(data); } catch (e) {}
   }
   window.addEventListener('message', function (event) {
+    if (event.source !== window.parent) return;
     var data = event.data || {};
     if (!data || data.type !== 'wb-kv-prefill') return;
     pending = data.data;

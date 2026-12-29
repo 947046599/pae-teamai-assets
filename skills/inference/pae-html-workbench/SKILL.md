@@ -1,6 +1,6 @@
 ---
 name: pae-html-workbench
-description: 当用户想查看 PAE 图表、交互式界面、工作台、把分析结果可视化，或需要按数据组组织 Profiling/服务化日志/请求分布图/实测结果/Host trace 时使用。所有可视化统一从本技能进入；生成单文件 workbench.html，数据只在浏览器本页内存，不上传。
+description: 生成 PAE 单文件离线工作台；需要图表或交互式查看 Profiling、显存、调度、模型结构和 Host 结果时使用。
 ---
 
 # PAE 离线可视化工作台

@@ -1,0 +1,10 @@
+{
+  "skills/inference/pae-calculator/vendor/kv-engine.bundle.js": "b96190bb8c0155595e2a96461bb9f559659a2eddbe01cb112dd71528acd577eb",
+  "skills/inference/pae-workload/vendor/workload-engine.bundle.js": "5360788c92a4d4f806167ec487b8a774d871e26d77cb2db11f17eeb0323fac99",
+  "skills/inference/pae-host/vendor/host-analyzer.js": "7f2db24601f053dd4ce8cf4c634bb24c2323a029e5cab91bc44aec5594c6e7c0",
+  "skills/inference/pae-html-workbench/assets/kv-cache.html": "f9d1f3f5869fd60617570f927c69c50dcfcb2b76786fc77f27f9da9c59b8725f",
+  "skills/inference/pae-html-workbench/assets/workload-base.html": "4bf7da41055f6ede7561bed348c3cd3f703019c5dd5c59b3b5d9f55b118e728c",
+  "skills/inference/pae-html-workbench/assets/host-base.html": "7bb63715584db1b1bf2ae517428db6e937f67ee6381aef94fb0320462a186e44",
+  "skills/inference/pae-html-workbench/assets/scheduler-base.html": "b01d1b6c61b5570b3a4aace55f225b4cbde2f453b28d2430c77562c05d148576",
+  "skills/inference/pae-html-workbench/assets/scheduler-parser.js": "2b6244b6d5ce824996324a6329e91331e7163e2047bb41579cd13f87b0f18f1c"
+}

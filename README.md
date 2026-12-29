@@ -37,4 +37,11 @@
 
 ## 使用方式
 
-本仓库本身就是 TeamAI 团队资产仓库。成员执行 `teamai init https://github.com/947046599/pae-teamai-assets` 接入后，按 `manifest/roles.yaml` 下发能力 Skill；需要标记项目上下文时执行 `teamai projects set pae`。各 Skill 的脚本只使用 Node.js 标准库，输入本地文件路径后即可离线运行。
+本仓库本身就是 TeamAI 团队资产仓库。成员按以下命令接入并下发能力 Skill：
+
+```bash
+teamai init https://github.com/947046599/pae-teamai-assets --role inference --project pae
+teamai pull
+```
+
+`teamai init` 完成仓库克隆和成员注册，技能会在下一次会话启动或执行 `teamai pull` 后下发。首次接入也可以省略 `--role` 和 `--project`，按交互提示选择 `inference` 与 `pae`；需要切换项目上下文时执行 `teamai projects set pae`。各 Skill 的脚本只使用 Node.js 标准库，输入本地文件路径后即可离线运行。

@@ -1,0 +1,20 @@
+version: 2
+votes:
+  pae-calculator:
+    recalled_count: 1
+    upvoted_count: 0
+    last_recalled_at: 2026-12-30T15:29:04.587Z
+    recalled_session_count: 1
+  pae-workload:
+    recalled_count: 1
+    upvoted_count: 0
+    last_recalled_at: 2026-12-30T15:29:04.587Z
+    recalled_session_count: 1
+  pae-host:
+    recalled_count: 1
+    upvoted_count: 0
+    last_recalled_at: 2026-12-30T15:29:04.587Z
+    recalled_session_count: 1
+deltas: {}
+deliveredSyncIds:
+  - 9a4fe2d8-e9bc-47a7-b30a-01f22e8b03f9

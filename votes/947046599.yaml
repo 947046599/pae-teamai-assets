@@ -1,0 +1,26 @@
+version: 2
+votes:
+  pae-calculator:
+    recalled_count: 1
+    upvoted_count: 1
+    last_recalled_at: 2026-12-31T01:18:26.839Z
+    recalled_session_count: 1
+    last_upvoted_at: 2026-12-31T01:18:40.707Z
+  pae-html-workbench:
+    recalled_count: 1
+    upvoted_count: 0
+    last_recalled_at: 2026-12-31T01:18:26.839Z
+    recalled_session_count: 1
+  pae-workload:
+    recalled_count: 1
+    upvoted_count: 0
+    last_recalled_at: 2026-12-31T01:18:26.839Z
+    recalled_session_count: 1
+  pae-host:
+    recalled_count: 1
+    upvoted_count: 0
+    last_recalled_at: 2026-12-31T01:18:26.839Z
+    recalled_session_count: 1
+deltas: {}
+deliveredSyncIds:
+  - 69b82eb6-7ad6-4bc0-8008-247af61774a4
